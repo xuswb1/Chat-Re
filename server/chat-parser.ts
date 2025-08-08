@@ -6,12 +6,25 @@ interface Message {
   content: string;
 }
 
+interface MediaStats {
+  images: number;
+  audio: number;
+  videos: number;
+  documents: number;
+  stickers: number;
+  gifs: number;
+  locations: number;
+  contacts: number;
+  other: number;
+}
+
 interface ChatStats {
   totalMessages: number;
   participants: string[];
   messagesByPerson: Record<string, number>;
   emojiStats: Record<string, number>;
   wordStats: Record<string, number>;
+  mediaStats: MediaStats;
   timeStats: {
     hourlyActivity: Record<string, number>;
     monthlyActivity: Record<string, number>;
@@ -30,8 +43,15 @@ interface ChatStats {
       emojiAnalysis: string;
       timeAnalysis: string;
       dynamicsAnalysis: string;
+      mediaAnalysis: string;
       redFlags: string[];
       standoutMoments: string[];
+      rankings: {
+        topWords: Array<{ word: string; count: number }>;
+        topEmojis: Array<{ emoji: string; count: number }>;
+        responseStats: Record<string, { avgTime: number; type: string }>;
+        activityPeaks: Array<{ time: string; count: number }>;
+      };
     };
   };
 }
@@ -48,6 +68,17 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
   console.log('Total non-empty lines to process:', lines.length);
   
   const messages: Message[] = [];
+  const mediaStats: MediaStats = {
+    images: 0,
+    audio: 0,
+    videos: 0,
+    documents: 0,
+    stickers: 0,
+    gifs: 0,
+    locations: 0,
+    contacts: 0,
+    other: 0
+  };
   
   // Enhanced regex patterns to handle different WhatsApp export formats
   const messagePatterns = [
@@ -78,6 +109,42 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
     // Alternative format with comma: DD/MM/YYYY, HH:MM:SS - Name: Message  
     /^(\d{1,2}\/\d{1,2}\/\d{2,4}),\s*(\d{1,2}:\d{2}:\d{2})\s*-\s*([^:]+?):\s*(.+)$/
   ];
+  
+  // Media detection patterns for different languages
+  const mediaPatterns = {
+    // German patterns
+    'bild weggelassen': 'images',
+    'video weggelassen': 'videos',
+    'audio weggelassen': 'audio',
+    'dokument weggelassen': 'documents',
+    'sticker weggelassen': 'stickers',
+    'gif weggelassen': 'gifs',
+    'standort weggelassen': 'locations',
+    'kontakt weggelassen': 'contacts',
+    
+    // English patterns
+    '<media omitted>': 'other',
+    'image omitted': 'images',
+    'video omitted': 'videos',
+    'audio omitted': 'audio',
+    'document omitted': 'documents',
+    'sticker omitted': 'stickers',
+    'gif omitted': 'gifs',
+    'location omitted': 'locations',
+    'contact omitted': 'contacts',
+    
+    // Additional patterns
+    'foto weggelassen': 'images',
+    'audiodatei weggelassen': 'audio',
+    'sprachnachricht weggelassen': 'audio',
+    'voice message omitted': 'audio',
+    'photo omitted': 'images',
+    
+    // Generic patterns
+    'attachment omitted': 'other',
+    'anhang weggelassen': 'other',
+    'medien weggelassen': 'other'
+  };
   
   let parsedLines = 0;
   let currentMessage: Message | null = null;
@@ -117,6 +184,18 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
               messages.push(currentMessage);
             }
             
+            // Check for media content
+            const lowerContent = content.toLowerCase();
+            let isMediaMessage = false;
+            
+            for (const [pattern, mediaType] of Object.entries(mediaPatterns)) {
+              if (lowerContent.includes(pattern.toLowerCase())) {
+                mediaStats[mediaType as keyof MediaStats]++;
+                isMediaMessage = true;
+                break;
+              }
+            }
+            
             // Create new message
             currentMessage = {
               timestamp,
@@ -153,6 +232,7 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
   }
   
   console.log(`Successfully parsed ${messages.length} messages from ${parsedLines} matched lines out of ${lines.length} total lines`);
+  console.log('Media statistics:', mediaStats);
   
   if (messages.length === 0) {
     console.log('No messages found. Sample lines for debugging:');
@@ -269,7 +349,8 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
     responseDelays, 
     hourlyActivity, 
     monthlyActivity, 
-    participants
+    participants,
+    mediaStats
   );
   
   return {
@@ -278,6 +359,7 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
     messagesByPerson,
     emojiStats,
     wordStats,
+    mediaStats,
     timeStats: {
       hourlyActivity,
       monthlyActivity,
@@ -296,6 +378,17 @@ export async function mergeChatAnalyses(analyses: ChatStats[]): Promise<ChatStat
     messagesByPerson: {},
     emojiStats: {},
     wordStats: {},
+    mediaStats: {
+      images: 0,
+      audio: 0,
+      videos: 0,
+      documents: 0,
+      stickers: 0,
+      gifs: 0,
+      locations: 0,
+      contacts: 0,
+      other: 0
+    },
     timeStats: {
       hourlyActivity: {},
       monthlyActivity: {},
@@ -314,8 +407,15 @@ export async function mergeChatAnalyses(analyses: ChatStats[]): Promise<ChatStat
         emojiAnalysis: '',
         timeAnalysis: '',
         dynamicsAnalysis: '',
+        mediaAnalysis: '',
         redFlags: [],
-        standoutMoments: []
+        standoutMoments: [],
+        rankings: {
+          topWords: [],
+          topEmojis: [],
+          responseStats: {},
+          activityPeaks: []
+        }
       }
     }
   };
@@ -346,6 +446,11 @@ export async function mergeChatAnalyses(analyses: ChatStats[]): Promise<ChatStat
       merged.wordStats[word] = (merged.wordStats[word] || 0) + count;
     });
     
+    // Merge media stats
+    Object.entries(analysis.mediaStats).forEach(([mediaType, count]) => {
+      merged.mediaStats[mediaType as keyof MediaStats] += count;
+    });
+    
     // Merge time stats
     Object.entries(analysis.timeStats.hourlyActivity).forEach(([hour, count]) => {
       merged.timeStats.hourlyActivity[hour] = (merged.timeStats.hourlyActivity[hour] || 0) + count;
@@ -372,7 +477,8 @@ export async function mergeChatAnalyses(analyses: ChatStats[]): Promise<ChatStat
     merged.timeStats.responseDelays,
     merged.timeStats.hourlyActivity,
     merged.timeStats.monthlyActivity,
-    merged.participants
+    merged.participants,
+    merged.mediaStats
   );
   
   // Add multi-file specific analysis
@@ -436,7 +542,8 @@ async function generateAdvancedInsights(
   responseDelays: Record<string, number[]>,
   hourlyActivity: Record<string, number>,
   monthlyActivity: Record<string, number>,
-  participants: string[]
+  participants: string[],
+  mediaStats: MediaStats
 ) {
   const roles: Record<string, string> = {};
   const dynamics: string[] = [];
@@ -449,31 +556,37 @@ async function generateAdvancedInsights(
   
   // Sort participants by message count
   const totalMessages = Object.values(messagesByPerson).reduce((sum, count) => sum + count, 0);
+  const totalMedia = Object.values(mediaStats).reduce((sum, count) => sum + count, 0);
   
-  // Prepare data for AI analysis
+  // Prepare enhanced data for AI analysis
   const analysisData = {
     totalMessages,
+    totalMedia,
     participants: participants.length,
     messagesByPerson,
-    topEmojis: Object.entries(emojiStats).sort(([,a], [,b]) => b - a).slice(0, 10),
-    topWords: Object.entries(wordStats).sort(([,a], [,b]) => b - a).slice(0, 15),
+    mediaStats,
+    topEmojis: Object.entries(emojiStats).sort(([,a], [,b]) => b - a).slice(0, 15),
+    topWords: Object.entries(wordStats).sort(([,a], [,b]) => b - a).slice(0, 20),
     peakHour: Object.entries(hourlyActivity).sort(([,a], [,b]) => b - a)[0],
     peakMonth: Object.entries(monthlyActivity).sort(([,a], [,b]) => b - a)[0],
     avgResponseTimes: Object.entries(responseDelays).map(([person, delays]) => ({
       person,
-      avgDelay: delays.length > 0 ? delays.reduce((sum, delay) => sum + delay, 0) / delays.length : 0
+      avgDelay: delays.length > 0 ? delays.reduce((sum, delay) => sum + delay, 0) / delays.length : 0,
+      delays: delays.slice(0, 10) // Sample delays for pattern analysis
     })),
-    sampleMessages: messages.slice(0, 50).map(m => `${m.sender}: ${m.content.substring(0, 100)}`),
+    sampleMessages: messages.slice(0, 100).map(m => `${m.sender}: ${m.content.substring(0, 150)}`),
     language,
-    isGerman
+    isGerman,
+    hourlyActivity,
+    monthlyActivity
   };
   
   let analysis;
   
   if (openai && process.env.OPENAI_API_KEY) {
     try {
-      console.log('Using OpenAI for enhanced analysis...');
-      analysis = await generateAIAnalysis(analysisData, isGerman);
+      console.log('Using OpenAI for comprehensive WhatsApp analysis...');
+      analysis = await generateComprehensiveAIAnalysis(analysisData, isGerman);
     } catch (error) {
       console.error('Error with OpenAI analysis, falling back to basic analysis:', error);
       analysis = generateBasicAnalysis(analysisData, isGerman);
@@ -552,53 +665,97 @@ async function generateAdvancedInsights(
   };
 }
 
-async function generateAIAnalysis(data: any, isGerman: boolean): Promise<any> {
+async function generateComprehensiveAIAnalysis(data: any, isGerman: boolean): Promise<any> {
   const targetLanguage = isGerman ? 'German' : 'English';
   
   const prompt = `
-Analyze this WhatsApp chat data and provide detailed insights in ${targetLanguage}. 
-Create a comprehensive, engaging analysis that feels like a personalized chat report.
+📝 WhatsApp Chat Analysis – ${targetLanguage === 'German' ? 'Umfassende Analyse' : 'Comprehensive Analysis'}
+
+${targetLanguage === 'German' ? `
+Analysiere diesen WhatsApp-Chat und gib die Ergebnisse in folgendem Format aus:
+
+🔹 Klar strukturiert nach Kategorien
+🔹 Vollständige Analyse auf einmal, ohne Rückfragen oder Nachfragen
+🔹 Keine Aufzählungspunkte als rohe Daten, sondern in vollständigen, verständlichen Aussagen formuliert
+🔹 Tonfall: analytisch, aber mit subtiler Ironie oder Humor wo angebracht
+🔹 Bitte alle interessanten Beobachtungen direkt erwähnen – auch wenn sie nicht explizit erfragt wurden
+
+📊 Analyse-Struktur:
+1. Gesamtaktivität & Nachrichtenverhalten
+2. Antwortverhalten
+3. Wortwahl & Sprachmuster
+4. Emoji-Nutzung
+5. Zeitliche Verteilung
+6. Chat-Dynamiken & Rollen
+7. Medien-Verhalten
+8. Red Flags & Auffälligkeiten
+9. Zusätzliche Beobachtungen
+10. Mini-Rankings
+` : `
+Analyze this WhatsApp chat and output the results in the following format:
+
+🔹 Clearly structured by categories
+🔹 Complete analysis at once, without follow-up questions
+🔹 No bullet points as raw data, but formulated in complete, understandable statements
+🔹 Tone: analytical, but with subtle irony or humor where appropriate
+🔹 Please mention all interesting observations directly – even if they weren't explicitly asked for
+
+📊 Analysis Structure:
+1. Total Activity & Message Behavior
+2. Response Behavior
+3. Word Choice & Linguistic Patterns
+4. Emoji Usage
+5. Temporal Distribution
+6. Chat Dynamics & Roles
+7. Media Behavior
+8. Red Flags & Anomalies
+9. Additional Observations
+10. Mini-Rankings
+`}
+
 Return ONLY a valid JSON object with this exact structure:
 
 {
   "language": "${data.language}",
-  "activityAnalysis": "Detailed analysis of messaging activity patterns and participant behavior...",
-  "responseAnalysis": "Analysis of response times, conversation flow, and communication rhythm...",  
-  "languageAnalysis": "Analysis of communication style, tone, and linguistic patterns...",
-  "emojiAnalysis": "Analysis of emoji usage patterns and emotional expression...",
-  "timeAnalysis": "Analysis of activity timing, peak hours, and temporal patterns...",
-  "dynamicsAnalysis": "Analysis of group dynamics, interaction patterns, and social roles...",
-  "redFlags": ["potential concerns or unusual patterns if any"],
-  "standoutMoments": ["notable patterns, interesting findings, or remarkable characteristics"]
+  "activityAnalysis": "${targetLanguage === 'German' ? 'Detaillierte Analyse des Nachrichtenverhaltens...' : 'Detailed analysis of messaging behavior...'}",
+  "responseAnalysis": "${targetLanguage === 'German' ? 'Analyse der Antwortzeiten und Kommunikationsrhythmus...' : 'Analysis of response times and communication rhythm...'}",
+  "languageAnalysis": "${targetLanguage === 'German' ? 'Analyse von Wortwahl und Sprachmustern...' : 'Analysis of word choice and linguistic patterns...'}",
+  "emojiAnalysis": "${targetLanguage === 'German' ? 'Analyse der Emoji-Nutzung und emotionalen Ausdrucksweise...' : 'Analysis of emoji usage and emotional expression...'}",
+  "timeAnalysis": "${targetLanguage === 'German' ? 'Analyse zeitlicher Muster und Aktivitätsphasen...' : 'Analysis of temporal patterns and activity phases...'}",
+  "dynamicsAnalysis": "${targetLanguage === 'German' ? 'Analyse der Gruppendynamik und sozialen Rollen...' : 'Analysis of group dynamics and social roles...'}",
+  "mediaAnalysis": "${targetLanguage === 'German' ? 'Analyse des Medien-Verhaltens (Bilder, Audio, etc.)...' : 'Analysis of media behavior (images, audio, etc.)...'}",
+  "redFlags": ["${targetLanguage === 'German' ? 'problematische Muster oder Auffälligkeiten' : 'problematic patterns or anomalies'}"],
+  "standoutMoments": ["${targetLanguage === 'German' ? 'bemerkenswerte Erkenntnisse und besondere Charakteristika' : 'notable insights and remarkable characteristics'}"],
+  "rankings": {
+    "topWords": [{"word": "example", "count": 123}],
+    "topEmojis": [{"emoji": "😂", "count": 456}],
+    "responseStats": {"PersonName": {"avgTime": 15.5, "type": "speed_demon"}},
+    "activityPeaks": [{"time": "20:00", "count": 250}]
+  }
 }
 
 Chat Statistics:
 - Total messages: ${data.totalMessages}
+- Total media files: ${data.totalMedia} (${Object.entries(data.mediaStats).map(([type, count]) => `${type}: ${count}`).join(', ')})
 - Participants: ${data.participants}
 - Language detected: ${data.language}
 - Top participants: ${Object.entries(data.messagesByPerson).slice(0, 3).map(([name, count]) => `${name}: ${count} messages`).join(', ')}
 - Top emojis: ${data.topEmojis.slice(0, 5).map(([emoji, count]: [string, number]) => `${emoji}: ${count}`).join(', ')}
 - Most used words: ${data.topWords.slice(0, 10).map(([word, count]: [string, number]) => `${word}: ${count}`).join(', ')}
-- Peak activity hour: ${data.peakHour?.[0] || 'Unknown'}:00
-- Peak activity month: ${data.peakMonth?.[0] || 'Unknown'}
-- Response times: ${data.avgResponseTimes.map((item: any) => `${item.person}: ${item.avgDelay.toFixed(1)}min`).join(', ')}
+- Peak activity hour: ${data.peakHour?.[0] || 'Unknown'}:00 (${data.peakHour?.[1] || 0} messages)
+- Peak activity month: ${data.peakMonth?.[0] || 'Unknown'} (${data.peakMonth?.[1] || 0} messages)
+- Average response times: ${data.avgResponseTimes.map((item: any) => `${item.person}: ${item.avgDelay.toFixed(1)}min`).join(', ')}
 
-Instructions for ${targetLanguage} analysis:
-${isGerman ? `
-- Verwende natürliches, lebendiges Deutsch
-- Erstelle persönliche, unterhaltsame Einblicke 
-- Fokussiere auf Persönlichkeitsmuster und Kommunikationsstile
-- Verwende passende deutsche Begriffe und Redewendungen
-- Mache es wie eine personalisierte Chat-Zusammenfassung
+Sample Messages (for context and pattern recognition):
+${data.sampleMessages.slice(0, 15).join('\n')}
+
+${targetLanguage === 'German' ? `
+Erstelle eine fesselnde, unterhaltsame und tiefgreifende Analyse, die wie ein personalisierter Chat-Bericht wirkt. Verwende natürliche deutsche Sprache mit gelegentlicher subtiler Ironie. Fokussiere auf Persönlichkeitsmuster und mache konkrete Beobachtungen über die Kommunikationsdynamiken.
 ` : `
-- Use natural, engaging English
-- Create personal, entertaining insights
-- Focus on personality patterns and communication styles  
-- Make it feel like a personalized chat summary
-- Use casual, friendly language that resonates with users
+Create an engaging, entertaining, and insightful analysis that feels like a personalized chat report. Use natural language with occasional subtle humor. Focus on personality patterns and make concrete observations about communication dynamics.
 `}
 
-Make each analysis section substantial (2-4 sentences), insightful, and entertaining. Focus on what makes this chat unique.
+Make each analysis section substantial (3-5 sentences), insightful, and entertaining. Focus on what makes this chat unique and provide specific examples where possible.
 `;
 
   const completion = await openai!.chat.completions.create({
@@ -606,12 +763,12 @@ Make each analysis section substantial (2-4 sentences), insightful, and entertai
     messages: [
       {
         role: "system", 
-        content: `You are an expert WhatsApp chat analyst who creates fun, insightful reports about communication patterns. You understand both German and English communication styles. Respond ONLY with valid JSON - no additional text or formatting.`
+        content: `You are an expert WhatsApp chat analyst who creates comprehensive, entertaining reports about communication patterns. You understand both German and English communication styles deeply. Always respond ONLY with valid JSON - no additional text or formatting.`
       },
       { role: "user", content: prompt }
     ],
     temperature: 0.7,
-    max_tokens: 2500
+    max_tokens: 3500
   });
 
   const response = completion.choices[0]?.message?.content;
@@ -633,29 +790,58 @@ function generateBasicAnalysis(data: any, isGerman: boolean): any {
   const topParticipant = Object.entries(data.messagesByPerson).sort(([,a], [,b]) => (b as number) - (a as number))[0];
   const topPercentage = Math.round(((topParticipant[1] as number) / data.totalMessages) * 100);
   
+  const rankings = {
+    topWords: data.topWords.slice(0, 5).map(([word, count]: [string, number]) => ({ word, count })),
+    topEmojis: data.topEmojis.slice(0, 3).map(([emoji, count]: [string, number]) => ({ emoji, count })),
+    responseStats: Object.fromEntries(
+      data.avgResponseTimes.map((item: any) => [
+        item.person, 
+        { 
+          avgTime: item.avgDelay, 
+          type: item.avgDelay < 5 ? 'speed_demon' : item.avgDelay > 60 ? 'thoughtful' : 'normal' 
+        }
+      ])
+    ),
+    activityPeaks: [
+      { time: `${data.peakHour?.[0] || '20'}:00`, count: data.peakHour?.[1] || 0 }
+    ]
+  };
+  
   if (isGerman) {
     return {
       language: data.language,
-      activityAnalysis: `${topParticipant[0]} dominiert diese Unterhaltung mit ${topPercentage}% aller Nachrichten und zeigt eine sehr aktive Kommunikationshaltung. Die Gesprächsverteilung offenbart interessante Dynamiken zwischen den ${data.participants} Teilnehmern.`,
-      responseAnalysis: "Die Antwortzeiten variieren deutlich zwischen den Gesprächsteilnehmern und spiegeln unterschiedliche Kommunikationsstile wider - von spontanen Schnell-Antwortern bis hin zu bedächtigen Denkern.",
-      languageAnalysis: "Der Gesprächston ist überwiegend freundlich und natürlich, geprägt von authentischer Alltagssprache und persönlichen Ausdrücken, die eine vertraute Atmosphäre schaffen.",
-      emojiAnalysis: "Emojis werden gezielt eingesetzt, um Emotionen zu verstärken und der textbasierten Kommunikation mehr Persönlichkeit zu verleihen. Die Auswahl spiegelt die individuellen Ausdrucksstile wider.",
-      timeAnalysis: `Die aktivste Zeit liegt um ${data.peakHour?.[0] || '20'}:00 Uhr, was typische deutsche Kommunikationsmuster widerspiegelt und auf gemeinsame Tagesrhythmen hinweist.`,
-      dynamicsAnalysis: "Die Gruppendynamik zeigt eine natürliche Balance zwischen dominanten und zurückhaltenden Persönlichkeiten, wobei jeder Teilnehmer seine eigene kommunikative Nische gefunden hat.",
-      redFlags: [],
-      standoutMoments: ["Besonders lebendige Gesprächsphasen mit hoher Aktivität", "Interessante Emoji-Verwendungsmuster zeigen Persönlichkeiten", "Regelmäßige Kommunikationsrhythmen sprechen für starke Verbindung"]
+      activityAnalysis: `${topParticipant[0]} dominiert diese Unterhaltung mit ${topPercentage}% aller Nachrichten und zeigt eine sehr aktive Kommunikationshaltung. Insgesamt wurden ${data.totalMessages.toLocaleString()} Nachrichten zwischen ${data.participants} Teilnehmern ausgetauscht. Die Gesprächsverteilung offenbart interessante Dynamiken und zeigt deutliche Unterschiede im Kommunikationsverhalten der einzelnen Personen.`,
+      responseAnalysis: `Die Antwortzeiten variieren deutlich zwischen den Gesprächsteilnehmern und spiegeln unterschiedliche Kommunikationsstile wider. Während einige spontan und schnell antworten, nehmen sich andere mehr Zeit zum Nachdenken. Diese Unterschiede in der Reaktionsgeschwindigkeit prägen die Gesprächsdynamik erheblich und zeigen verschiedene Persönlichkeitstypen auf.`,
+      languageAnalysis: `Der Gesprächston ist überwiegend freundlich und natürlich, geprägt von authentischer Alltagssprache und persönlichen Ausdrücken. Die häufigsten Wörter wie "${data.topWords[0]?.[0] || 'und'}" und "${data.topWords[1]?.[0] || 'ich'}" spiegeln eine lockere, vertraute Atmosphäre wider. Die sprachlichen Muster zeigen eine natürliche Entwicklung der Beziehung zwischen den Gesprächspartnern.`,
+      emojiAnalysis: `Emojis werden gezielt eingesetzt, um Emotionen zu verstärken und der textbasierten Kommunikation mehr Persönlichkeit zu verleihen. Das meist verwendete Emoji "${data.topEmojis[0]?.[0] || '😂'}" wurde ${data.topEmojis[0]?.[1] || 0} Mal verwendet und zeigt die emotionale Grundstimmung der Unterhaltung. Die Auswahl spiegelt die individuellen Ausdrucksstile der verschiedenen Teilnehmer wider.`,
+      timeAnalysis: `Die aktivste Zeit liegt um ${data.peakHour?.[0] || '20'}:00 Uhr mit ${data.peakHour?.[1] || 0} Nachrichten, was typische deutsche Kommunikationsmuster widerspiegelt. Der aktivste Monat war ${data.peakMonth?.[0] || 'unbekannt'} mit besonders hoher Nachrichtendichte. Diese zeitlichen Muster sprechen für gemeinsame Tagesrhythmen und regelmäßige Kommunikationsgewohnheiten.`,
+      dynamicsAnalysis: `Die Gruppendynamik zeigt eine natürliche Balance zwischen dominanten und zurückhaltenden Persönlichkeiten. Jeder Teilnehmer hat seine eigene kommunikative Nische gefunden, wobei sich interessante Gesprächsmuster entwickelt haben. Die Rollen haben sich über die Zeit organisch entwickelt und spiegeln die realen Beziehungsdynamiken wider.`,
+      mediaAnalysis: `Das Medienverhalten zeigt ${data.totalMedia} geteilte Dateien, darunter ${data.mediaStats.images} Bilder, ${data.mediaStats.audio} Audionachrichten und ${data.mediaStats.videos} Videos. Diese multimediale Kommunikation ergänzt die Textnachrichten und macht die Unterhaltung lebendiger und persönlicher.`,
+      redFlags: data.totalMessages < 10 ? ['Sehr wenige Nachrichten - möglicherweise eingeschränkte Kommunikation'] : [],
+      standoutMoments: [
+        `Besonders aktive Phase um ${data.peakHour?.[0] || '20'}:00 Uhr zeigt gemeinsame Gewohnheiten`,
+        `${topParticipant[0]} zeigt mit ${topPercentage}% Nachrichtenanteil eine dominante Kommunikationsrolle`,
+        `Ausgewogene Nutzung verschiedener Medientypen macht die Unterhaltung abwechslungsreich`
+      ],
+      rankings
     };
   } else {
     return {
       language: data.language,
-      activityAnalysis: `${topParticipant[0]} leads this conversation with ${topPercentage}% of all messages, showing a highly engaged communication style. The message distribution reveals fascinating dynamics between the ${data.participants} participants.`,
-      responseAnalysis: "Response times vary significantly between participants, revealing different communication styles - from rapid-fire responders to thoughtful, measured contributors who take time to craft their messages.",
-      languageAnalysis: "The conversation tone is predominantly friendly and natural, characterized by authentic everyday language and personal expressions that create an intimate, comfortable atmosphere.",
-      emojiAnalysis: "Emojis are strategically used to enhance emotions and add personality to text-based communication. The selection patterns reveal individual expression styles and emotional preferences.",
-      timeAnalysis: `Peak activity occurs around ${data.peakHour?.[0] || '20'}:00, reflecting typical communication patterns and suggesting shared daily rhythms among participants.`,
-      dynamicsAnalysis: "Group dynamics show a natural balance between dominant and reserved personalities, with each participant finding their unique communicative niche within the conversation flow.",
-      redFlags: [],
-      standoutMoments: ["Particularly lively conversation phases with high engagement", "Interesting emoji usage patterns reveal personalities", "Consistent communication rhythms suggest strong connection"]
+      activityAnalysis: `${topParticipant[0]} leads this conversation with ${topPercentage}% of all messages, showing a highly engaged communication style. A total of ${data.totalMessages.toLocaleString()} messages were exchanged between ${data.participants} participants. The message distribution reveals fascinating dynamics and shows clear differences in communication behavior between individuals.`,
+      responseAnalysis: `Response times vary significantly between participants, revealing different communication styles from rapid-fire responders to thoughtful, measured contributors. These differences in reaction speed significantly shape the conversation dynamics and reveal various personality types within the group.`,
+      languageAnalysis: `The conversation tone is predominantly friendly and natural, characterized by authentic everyday language and personal expressions. The most frequent words like "${data.topWords[0]?.[0] || 'the'}" and "${data.topWords[1]?.[0] || 'and'}" reflect a relaxed, familiar atmosphere. Linguistic patterns show a natural evolution of relationships between conversation partners.`,
+      emojiAnalysis: `Emojis are strategically used to enhance emotions and add personality to text-based communication. The most used emoji "${data.topEmojis[0]?.[0] || '😂'}" appears ${data.topEmojis[0]?.[1] || 0} times, revealing the emotional undertone of the conversation. The selection patterns reveal individual expression styles and emotional preferences of different participants.`,
+      timeAnalysis: `Peak activity occurs around ${data.peakHour?.[0] || '20'}:00 with ${data.peakHour?.[1] || 0} messages, reflecting typical communication patterns. The most active month was ${data.peakMonth?.[0] || 'unknown'} with particularly high message density. These temporal patterns suggest shared daily rhythms and regular communication habits among participants.`,
+      dynamicsAnalysis: `Group dynamics show a natural balance between dominant and reserved personalities, with each participant finding their unique communicative niche. Interesting conversation patterns have developed organically, and roles have evolved naturally over time, reflecting real relationship dynamics within the group.`,
+      mediaAnalysis: `Media behavior shows ${data.totalMedia} shared files, including ${data.mediaStats.images} images, ${data.mediaStats.audio} audio messages, and ${data.mediaStats.videos} videos. This multimedia communication enhances text messages and makes conversations more lively and personal.`,
+      redFlags: data.totalMessages < 10 ? ['Very few messages - possibly limited communication'] : [],
+      standoutMoments: [
+        `Particularly active phase around ${data.peakHour?.[0] || '20'}:00 shows shared habits`,
+        `${topParticipant[0]} shows dominant communication role with ${topPercentage}% message share`,
+        `Balanced use of various media types makes conversations diverse and engaging`
+      ],
+      rankings
     };
   }
 }

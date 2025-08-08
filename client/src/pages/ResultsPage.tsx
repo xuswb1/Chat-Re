@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Share2 } from 'lucide-react';
+import { ArrowLeft, Share2 } from 'lucide-react';
 import { StatsOverview } from '@/components/results/StatsOverview';
 import { CompactStatsOverview } from '@/components/results/CompactStatsOverview';
 import { EmojiAnalysis } from '@/components/results/EmojiAnalysis';
@@ -12,6 +12,7 @@ import { WordCloud } from '@/components/results/WordCloud';
 import { AdvancedAnalysis } from '@/components/results/AdvancedAnalysis';
 import { CompactAnalysis } from '@/components/results/CompactAnalysis';
 import { ViewToggle } from '@/components/results/ViewToggle';
+import { PDFExport } from '@/components/results/PDFExport';
 
 interface ChatAnalysis {
   sessionId: string;
@@ -82,12 +83,33 @@ export function ResultsPage() {
     setIsCompactView(prev => !prev);
   }, []);
 
+  const handleShare = React.useCallback(async () => {
+    if (navigator.share && analysis) {
+      try {
+        await navigator.share({
+          title: 'My Chat Rewind 2024',
+          text: `Check out my WhatsApp year in review! ${analysis.totalMessages.toLocaleString()} messages analyzed 📊`,
+          url: window.location.href,
+        });
+      } catch (err) {
+        // Fallback to clipboard
+        navigator.clipboard.writeText(window.location.href);
+        alert('Link copied to clipboard!');
+      }
+    } else {
+      // Fallback for browsers without Web Share API
+      navigator.clipboard.writeText(window.location.href);
+      alert('Link copied to clipboard!');
+    }
+  }, [analysis]);
+
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-4xl">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-200 border-t-purple-600 mx-auto mb-4"></div>
-          <p className="text-lg text-gray-800">Loading your Chat Rewind...</p>
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-200 border-t-purple-600 mx-auto mb-6"></div>
+          <h2 className="text-2xl font-bold mb-2 text-gray-800">Analyzing Your Chat...</h2>
+          <p className="text-lg text-gray-600">Creating your personalized Rewind ✨</p>
         </div>
       </div>
     );
@@ -96,11 +118,12 @@ export function ResultsPage() {
   if (error || !analysis) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-4xl">
-        <Card className="text-center p-8">
-          <h2 className="text-2xl font-bold mb-4 text-gray-800">Oops! 😅</h2>
-          <p className="text-gray-700 mb-6">{error || 'Analysis not found'}</p>
+        <Card className="text-center p-8 bg-white shadow-xl">
+          <div className="text-6xl mb-4">😅</div>
+          <h2 className="text-2xl font-bold mb-4 text-gray-800">Oops! Something went wrong</h2>
+          <p className="text-gray-700 mb-6 text-lg">{error || 'Analysis not found'}</p>
           <Link to="/upload">
-            <Button className="bg-gradient-to-r from-purple-600 to-teal-600">
+            <Button className="bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700 px-8 py-3 text-lg">
               Try Another Chat
             </Button>
           </Link>
@@ -115,56 +138,86 @@ export function ResultsPage() {
   // Render compact view
   if (isCompactView) {
     return (
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <Link to="/" className="inline-flex items-center text-purple-600 hover:text-purple-800">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Home
-          </Link>
-          
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="text-gray-700 border-gray-300">
-              <Download className="h-4 w-4 mr-2" />
-              Export PDF
-            </Button>
-            <Button variant="outline" size="sm" className="text-gray-700 border-gray-300">
-              <Share2 className="h-4 w-4 mr-2" />
-              Share
-            </Button>
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-teal-50">
+        <div className="container mx-auto px-4 py-8 max-w-4xl">
+          {/* Enhanced Header */}
+          <div className="flex items-center justify-between mb-8">
+            <Link to="/" className="inline-flex items-center text-purple-600 hover:text-purple-800 transition-colors">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              <span className="font-medium">Back to Home</span>
+            </Link>
+            
+            <div className="flex gap-3">
+              <PDFExport 
+                elementId="chat-analysis-content" 
+                filename={`chat-rewind-${analysis.sessionId}`}
+                isCompact={true}
+              />
+              <Button 
+                onClick={handleShare}
+                variant="outline" 
+                size="sm" 
+                className="bg-white hover:bg-gray-50 border-gray-300 text-gray-700 shadow-sm"
+              >
+                <Share2 className="h-4 w-4 mr-2" />
+                Share
+              </Button>
+            </div>
           </div>
-        </div>
 
-        {/* Title */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-purple-600 to-teal-600 bg-clip-text text-transparent mb-4">
-            Your Chat Rewind 2024 ✨
-          </h1>
-          <p className="text-base md:text-lg text-gray-700">
-            {isMultiFile 
-              ? `Combined analysis from ${analysis.insights.fileCount} chat files 📊` 
-              : `Here's your year in ${analysis.fileName.replace('.zip', '')} 📱`
-            }
-          </p>
-          {isMultiFile && (
-            <p className="text-sm text-gray-600 mt-1">
-              Files: {analysis.fileName}
+          {/* Enhanced Title Section */}
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center gap-3 mb-4">
+              <div className="w-3 h-3 bg-purple-500 rounded-full animate-pulse"></div>
+              <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-purple-600 via-blue-600 to-teal-600 bg-clip-text text-transparent">
+                Your Chat Rewind 2024
+              </h1>
+              <div className="w-3 h-3 bg-teal-500 rounded-full animate-pulse"></div>
+            </div>
+            <div className="bg-white rounded-xl p-4 shadow-lg border border-gray-100 max-w-2xl mx-auto">
+              <p className="text-lg md:text-xl text-gray-800 font-medium">
+                {isMultiFile 
+                  ? `🔗 Combined analysis from ${analysis.insights.fileCount} chat files` 
+                  : `💬 Your year in ${analysis.fileName.replace('.zip', '')}`
+                }
+              </p>
+              {isMultiFile && (
+                <p className="text-sm text-gray-600 mt-2 font-mono">
+                  {analysis.fileName}
+                </p>
+              )}
+              <div className="flex items-center justify-center gap-4 mt-3 text-sm text-gray-600">
+                <span className="flex items-center gap-1">
+                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  Analysis Complete
+                </span>
+                <span>•</span>
+                <span>{new Date(analysis.createdAt).toLocaleDateString()}</span>
+              </div>
+            </div>
+          </div>
+
+          <ViewToggle isCompact={isCompactView} onToggle={handleToggleView} />
+          
+          <div id="chat-analysis-content">
+            <CompactAnalysis analysis={analysis} />
+          </div>
+
+          {/* Enhanced Footer */}
+          <div className="text-center mt-16 p-8 bg-white border border-purple-200 rounded-2xl shadow-xl">
+            <div className="text-4xl mb-4">🎉</div>
+            <h3 className="text-2xl md:text-3xl font-bold mb-4 text-gray-800">
+              Ready for another Chat Rewind?
+            </h3>
+            <p className="text-gray-600 mb-6 text-lg">
+              Discover the stories hidden in your other conversations
             </p>
-          )}
-        </div>
-
-        <ViewToggle isCompact={isCompactView} onToggle={handleToggleView} />
-        
-        <CompactAnalysis analysis={analysis} />
-
-        {/* Footer */}
-        <div className="text-center mt-12 p-6 bg-white border border-purple-200 rounded-xl">
-          <h3 className="text-lg md:text-xl font-bold mb-4 text-gray-800">Want to analyze another chat? 🤔</h3>
-          <Link to="/upload">
-            <Button className="bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700">
-              Upload Another Chat
-            </Button>
-          </Link>
+            <Link to="/upload">
+              <Button className="bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700 px-8 py-4 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all duration-200">
+                Upload Another Chat
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -172,79 +225,109 @@ export function ResultsPage() {
 
   // Render wide view
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <Link to="/" className="inline-flex items-center text-purple-600 hover:text-purple-800">
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Home
-        </Link>
-        
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="text-gray-700 border-gray-300">
-            <Download className="h-4 w-4 mr-2" />
-            Export PDF
-          </Button>
-          <Button variant="outline" size="sm" className="text-gray-700 border-gray-300">
-            <Share2 className="h-4 w-4 mr-2" />
-            Share
-          </Button>
-        </div>
-      </div>
-
-      {/* Title */}
-      <div className="text-center mb-8">
-        <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-purple-600 to-teal-600 bg-clip-text text-transparent mb-4">
-          Your Chat Rewind 2024 ✨
-        </h1>
-        <p className="text-base md:text-lg text-gray-700">
-          {isMultiFile 
-            ? `Combined analysis from ${analysis.insights.fileCount} chat files 📊` 
-            : `Here's your year in ${analysis.fileName.replace('.zip', '')} 📱`
-          }
-        </p>
-        {isMultiFile && (
-          <p className="text-sm text-gray-600 mt-1">
-            Files: {analysis.fileName}
-          </p>
-        )}
-      </div>
-
-      <ViewToggle isCompact={isCompactView} onToggle={handleToggleView} />
-
-      {/* Analysis Sections */}
-      <div className="space-y-8">
-        <StatsComponent analysis={analysis} />
-        
-        {/* Advanced Analysis - New comprehensive insights */}
-        <AdvancedAnalysis analysis={analysis} />
-        
-        {/* Original components in compact layout for multi-file */}
-        {isMultiFile ? (
-          <div className="grid lg:grid-cols-2 gap-6">
-            <EmojiAnalysis analysis={analysis} />
-            <WordCloud analysis={analysis} />
-            <ParticipantRoles analysis={analysis} />
-            <TimeAnalysis analysis={analysis} />
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-teal-50">
+      <div className="container mx-auto px-4 py-8 max-w-7xl">
+        {/* Enhanced Header */}
+        <div className="flex items-center justify-between mb-8">
+          <Link to="/" className="inline-flex items-center text-purple-600 hover:text-purple-800 transition-colors">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            <span className="font-medium">Back to Home</span>
+          </Link>
+          
+          <div className="flex gap-3">
+            <PDFExport 
+              elementId="chat-analysis-content" 
+              filename={`chat-rewind-${analysis.sessionId}`}
+              isCompact={false}
+            />
+            <Button 
+              onClick={handleShare}
+              variant="outline" 
+              size="sm" 
+              className="bg-white hover:bg-gray-50 border-gray-300 text-gray-700 shadow-sm"
+            >
+              <Share2 className="h-4 w-4 mr-2" />
+              Share
+            </Button>
           </div>
-        ) : (
-          <>
-            <EmojiAnalysis analysis={analysis} />
-            <ParticipantRoles analysis={analysis} />
-            <WordCloud analysis={analysis} />
-            <TimeAnalysis analysis={analysis} />
-          </>
-        )}
-      </div>
+        </div>
 
-      {/* Footer */}
-      <div className="text-center mt-12 p-6 bg-white border border-purple-200 rounded-xl">
-        <h3 className="text-lg md:text-xl font-bold mb-4 text-gray-800">Want to analyze another chat? 🤔</h3>
-        <Link to="/upload">
-          <Button className="bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700">
-            Upload Another Chat
-          </Button>
-        </Link>
+        {/* Enhanced Title Section */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center gap-3 mb-4">
+            <div className="w-3 h-3 bg-purple-500 rounded-full animate-pulse"></div>
+            <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-purple-600 via-blue-600 to-teal-600 bg-clip-text text-transparent">
+              Your Chat Rewind 2024
+            </h1>
+            <div className="w-3 h-3 bg-teal-500 rounded-full animate-pulse"></div>
+          </div>
+          <div className="bg-white rounded-xl p-4 shadow-lg border border-gray-100 max-w-2xl mx-auto">
+            <p className="text-lg md:text-xl text-gray-800 font-medium">
+              {isMultiFile 
+                ? `🔗 Combined analysis from ${analysis.insights.fileCount} chat files` 
+                : `💬 Your year in ${analysis.fileName.replace('.zip', '')}`
+              }
+            </p>
+            {isMultiFile && (
+              <p className="text-sm text-gray-600 mt-2 font-mono">
+                {analysis.fileName}
+              </p>
+            )}
+            <div className="flex items-center justify-center gap-4 mt-3 text-sm text-gray-600">
+              <span className="flex items-center gap-1">
+                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                Analysis Complete
+              </span>
+              <span>•</span>
+              <span>{new Date(analysis.createdAt).toLocaleDateString()}</span>
+            </div>
+          </div>
+        </div>
+
+        <ViewToggle isCompact={isCompactView} onToggle={handleToggleView} />
+
+        <div id="chat-analysis-content">
+          {/* Analysis Sections */}
+          <div className="space-y-8">
+            <StatsComponent analysis={analysis} />
+            
+            {/* Advanced Analysis - New comprehensive insights */}
+            <AdvancedAnalysis analysis={analysis} />
+            
+            {/* Original components in compact layout for multi-file */}
+            {isMultiFile ? (
+              <div className="grid lg:grid-cols-2 gap-6">
+                <EmojiAnalysis analysis={analysis} />
+                <WordCloud analysis={analysis} />
+                <ParticipantRoles analysis={analysis} />
+                <TimeAnalysis analysis={analysis} />
+              </div>
+            ) : (
+              <>
+                <EmojiAnalysis analysis={analysis} />
+                <ParticipantRoles analysis={analysis} />
+                <WordCloud analysis={analysis} />
+                <TimeAnalysis analysis={analysis} />
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Enhanced Footer */}
+        <div className="text-center mt-16 p-8 bg-white border border-purple-200 rounded-2xl shadow-xl">
+          <div className="text-4xl mb-4">🎉</div>
+          <h3 className="text-2xl md:text-3xl font-bold mb-4 text-gray-800">
+            Ready for another Chat Rewind?
+          </h3>
+          <p className="text-gray-600 mb-6 text-lg">
+            Discover the stories hidden in your other conversations
+          </p>
+          <Link to="/upload">
+            <Button className="bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700 px-8 py-4 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all duration-200">
+              Upload Another Chat
+            </Button>
+          </Link>
+        </div>
       </div>
     </div>
   );

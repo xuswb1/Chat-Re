@@ -1,3 +1,5 @@
+import OpenAI from 'openai';
+
 interface Message {
   timestamp: Date;
   sender: string;
@@ -33,6 +35,10 @@ interface ChatStats {
     };
   };
 }
+
+const openai = process.env.OPENAI_API_KEY ? new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY
+}) : null;
 
 export function parseWhatsAppChat(chatText: string): ChatStats {
   console.log('Starting chat parsing...');
@@ -184,7 +190,7 @@ export function parseWhatsAppChat(chatText: string): ChatStats {
     }
   }
   
-  // Generate insights with sophisticated analysis
+  // Generate insights with AI analysis
   const insights = generateAdvancedInsights(
     messages, 
     messagesByPerson, 
@@ -333,7 +339,7 @@ function detectLanguage(messages: Message[]): string {
   return germanScore > englishScore ? 'German' : 'English';
 }
 
-function generateAdvancedInsights(
+async function generateAdvancedInsights(
   messages: Message[],
   messagesByPerson: Record<string, number>,
   emojiStats: Record<string, number>,
@@ -354,7 +360,39 @@ function generateAdvancedInsights(
   const sortedParticipants = participants.sort((a, b) => messagesByPerson[b] - messagesByPerson[a]);
   const totalMessages = Object.values(messagesByPerson).reduce((sum, count) => sum + count, 0);
   
-  // Advanced role assignment
+  // Prepare data for AI analysis
+  const analysisData = {
+    totalMessages,
+    participants: participants.length,
+    messagesByPerson,
+    topEmojis: Object.entries(emojiStats).sort(([,a], [,b]) => b - a).slice(0, 10),
+    topWords: Object.entries(wordStats).sort(([,a], [,b]) => b - a).slice(0, 15),
+    peakHour: Object.entries(hourlyActivity).sort(([,a], [,b]) => b - a)[0],
+    peakMonth: Object.entries(monthlyActivity).sort(([,a], [,b]) => b - a)[0],
+    avgResponseTimes: Object.entries(responseDelays).map(([person, delays]) => ({
+      person,
+      avgDelay: delays.length > 0 ? delays.reduce((sum, delay) => sum + delay, 0) / delays.length : 0
+    })),
+    sampleMessages: messages.slice(0, 50).map(m => `${m.sender}: ${m.content.substring(0, 100)}`),
+    language
+  };
+  
+  let analysis;
+  
+  if (openai) {
+    try {
+      console.log('Using OpenAI for analysis...');
+      analysis = await generateAIAnalysis(analysisData, isGerman);
+    } catch (error) {
+      console.error('Error with OpenAI analysis, falling back to basic analysis:', error);
+      analysis = generateBasicAnalysis(analysisData, isGerman);
+    }
+  } else {
+    console.log('No OpenAI API key, using basic analysis...');
+    analysis = generateBasicAnalysis(analysisData, isGerman);
+  }
+  
+  // Generate roles
   participants.forEach((participant, index) => {
     const messageCount = messagesByPerson[participant];
     const percentage = messageCount / totalMessages;
@@ -394,19 +432,6 @@ function generateAdvancedInsights(
     }
   });
   
-  // Generate comprehensive analysis
-  const analysis = {
-    language,
-    activityAnalysis: generateActivityAnalysis(messagesByPerson, totalMessages, participants, isGerman),
-    responseAnalysis: generateResponseAnalysis(responseDelays, participants, isGerman),
-    languageAnalysis: generateLanguageAnalysis(wordStats, isGerman),
-    emojiAnalysis: generateEmojiAnalysis(emojiStats, totalMessages, isGerman),
-    timeAnalysis: generateTimeAnalysis(hourlyActivity, monthlyActivity, isGerman),
-    dynamicsAnalysis: generateDynamicsAnalysis(messages, participants, isGerman),
-    redFlags: detectRedFlags(messages, responseDelays, messagesByPerson, isGerman),
-    standoutMoments: findStandoutMoments(messages, hourlyActivity, monthlyActivity, isGerman)
-  };
-  
   // Top emojis and words
   const topEmojis = Object.entries(emojiStats)
     .sort(([,a], [,b]) => b - a)
@@ -428,259 +453,91 @@ function generateAdvancedInsights(
   };
 }
 
-function generateActivityAnalysis(messagesByPerson: Record<string, number>, totalMessages: number, participants: string[], isGerman: boolean): string {
-  const sortedParticipants = participants.sort((a, b) => messagesByPerson[b] - messagesByPerson[a]);
-  const topParticipant = sortedParticipants[0];
-  const topPercentage = Math.round((messagesByPerson[topParticipant] / totalMessages) * 100);
-  
-  if (isGerman) {
-    if (topPercentage > 70) {
-      return `${topParticipant} dominiert die Unterhaltung mit ${topPercentage}% aller Nachrichten – ein echter Monolog-Meister. Die anderen Teilnehmer scheinen eher als stille Zuhörer zu fungieren, was interessante Dynamiken über die Gesprächsführung aufzeigt.`;
-    } else if (topPercentage > 50) {
-      return `${topParticipant} führt das Gespräch mit ${topPercentage}% der Nachrichten an, lässt aber noch Raum für andere Stimmen. Eine gesunde Balance zwischen aktivem Austausch und gelegentlicher Führung.`;
-    } else {
-      return `Die Gesprächsaktivität ist relativ ausgeglichen verteilt, mit ${topParticipant} als aktivstem Teilnehmer (${topPercentage}%). Dies deutet auf eine demokratische Gesprächskultur hin, in der jeder zu Wort kommt.`;
-    }
-  } else {
-    if (topPercentage > 70) {
-      return `${topParticipant} dominates the conversation with ${topPercentage}% of all messages – a true monologue master. Other participants seem to function more as silent listeners, revealing interesting dynamics about conversation leadership.`;
-    } else if (topPercentage > 50) {
-      return `${topParticipant} leads the conversation with ${topPercentage}% of messages while still leaving room for other voices. A healthy balance between active exchange and occasional leadership.`;
-    } else {
-      return `Conversation activity is relatively well-balanced, with ${topParticipant} as the most active participant (${topPercentage}%). This suggests a democratic chat culture where everyone gets their say.`;
-    }
-  }
+async function generateAIAnalysis(data: any, isGerman: boolean): Promise<any> {
+  const prompt = `
+Analyze this WhatsApp chat data and provide insights in ${isGerman ? 'German' : 'English'}. Return a JSON object with the following structure:
+
+{
+  "language": "${data.language}",
+  "activityAnalysis": "Analysis of message activity patterns...",
+  "responseAnalysis": "Analysis of response patterns...",  
+  "languageAnalysis": "Analysis of language and tone...",
+  "emojiAnalysis": "Analysis of emoji usage...",
+  "timeAnalysis": "Analysis of timing patterns...",
+  "dynamicsAnalysis": "Analysis of group dynamics...",
+  "redFlags": ["list", "of", "potential", "concerns"],
+  "standoutMoments": ["notable", "moments", "or", "patterns"]
 }
 
-function generateResponseAnalysis(responseDelays: Record<string, number[]>, participants: string[], isGerman: boolean): string {
-  const avgDelays = Object.entries(responseDelays).map(([person, delays]) => ({
-    person,
-    avgDelay: delays.length > 0 ? delays.reduce((sum, delay) => sum + delay, 0) / delays.length : 0
-  })).sort((a, b) => a.avgDelay - b.avgDelay);
-  
-  const fastest = avgDelays[0];
-  const slowest = avgDelays[avgDelays.length - 1];
-  
-  if (isGerman) {
-    if (fastest && fastest.avgDelay < 2) {
-      return `${fastest.person} antwortet blitzschnell (durchschnittlich ${fastest.avgDelay.toFixed(1)} Minuten) – ein wahrer Speed-Chatter. ${slowest?.person} hingegen lässt sich Zeit (${slowest.avgDelay.toFixed(0)} Minuten), was entweder Bedachtsamkeit oder andere Prioritäten signalisiert.`;
-    } else {
-      return `Die Antwortzeiten bewegen sich in einem gemäßigten Rahmen, was auf eine entspannte Gesprächsatmosphäre ohne Zeitdruck hindeutet. Jeder antwortet in seinem eigenen Tempo.`;
-    }
-  } else {
-    if (fastest && fastest.avgDelay < 2) {
-      return `${fastest.person} responds lightning-fast (averaging ${fastest.avgDelay.toFixed(1)} minutes) – a true speed-chatter. ${slowest?.person}, however, takes their time (${slowest.avgDelay.toFixed(0)} minutes), signaling either thoughtfulness or other priorities.`;
-    } else {
-      return `Response times move at a moderate pace, indicating a relaxed conversation atmosphere without time pressure. Everyone responds at their own rhythm.`;
-    }
-  }
-}
+Chat Data:
+- Total messages: ${data.totalMessages}
+- Participants: ${data.participants}
+- Top participants: ${Object.entries(data.messagesByPerson).slice(0, 3).map(([name, count]) => `${name}: ${count} messages`).join(', ')}
+- Top emojis: ${data.topEmojis.slice(0, 5).map(([emoji, count]: [string, number]) => `${emoji}: ${count}`).join(', ')}
+- Top words: ${data.topWords.slice(0, 10).map(([word, count]: [string, number]) => `${word}: ${count}`).join(', ')}
+- Peak activity hour: ${data.peakHour?.[0] || 'Unknown'}:00
+- Peak activity month: ${data.peakMonth?.[0] || 'Unknown'}
+- Average response times: ${data.avgResponseTimes.map((item: any) => `${item.person}: ${item.avgDelay.toFixed(1)}min`).join(', ')}
+- Sample messages: ${data.sampleMessages.slice(0, 10).join(' | ')}
 
-function generateLanguageAnalysis(wordStats: Record<string, number>, isGerman: boolean): string {
-  const topWords = Object.entries(wordStats)
-    .sort(([,a], [,b]) => b - a)
-    .slice(0, 5)
-    .map(([word]) => word);
-  
-  // Detect emotional tone
-  const positiveWords = isGerman 
-    ? ['toll', 'super', 'schön', 'gut', 'perfekt', 'freue', 'liebe', 'danke', 'gern', 'haha']
-    : ['great', 'awesome', 'good', 'perfect', 'love', 'thanks', 'happy', 'nice', 'haha', 'lol'];
-  
-  const negativeWords = isGerman
-    ? ['schlecht', 'scheiße', 'mist', 'ärgerlich', 'dumm', 'nervt', 'stress', 'problem']
-    : ['bad', 'shit', 'damn', 'annoying', 'stupid', 'stress', 'problem', 'hate'];
-  
-  const positiveCount = positiveWords.reduce((count, word) => count + (wordStats[word] || 0), 0);
-  const negativeCount = negativeWords.reduce((count, word) => count + (wordStats[word] || 0), 0);
-  
-  if (isGerman) {
-    const toneText = positiveCount > negativeCount * 2 
-      ? "Der Tonfall ist überwiegend positiv und freundlich"
-      : positiveCount < negativeCount 
-      ? "Es herrscht eine eher kritische oder frustrierte Stimmung vor"
-      : "Die emotionale Balance ist ausgeglichen";
-    
-    return `${toneText}. Die häufigsten Wörter (${topWords.join(', ')}) verraten viel über die Gesprächsthemen und den charakteristischen Sprachstil der Gruppe.`;
-  } else {
-    const toneText = positiveCount > negativeCount * 2 
-      ? "The tone is predominantly positive and friendly"
-      : positiveCount < negativeCount 
-      ? "There's a rather critical or frustrated atmosphere"
-      : "The emotional balance is well-balanced";
-    
-    return `${toneText}. The most frequent words (${topWords.join(', ')}) reveal a lot about conversation topics and the group's characteristic language style.`;
-  }
-}
+Provide detailed, engaging analysis that feels like a Spotify Wrapped for chat conversations. Focus on personality insights, communication patterns, and fun observations. Make it personal and entertaining while being accurate.
+`;
 
-function generateEmojiAnalysis(emojiStats: Record<string, number>, totalMessages: number, isGerman: boolean): string {
-  const totalEmojis = Object.values(emojiStats).reduce((sum, count) => sum + count, 0);
-  const emojiRatio = totalEmojis / totalMessages;
-  const topEmojis = Object.entries(emojiStats)
-    .sort(([,a], [,b]) => b - a)
-    .slice(0, 3)
-    .map(([emoji]) => emoji);
-  
-  if (isGerman) {
-    if (emojiRatio > 0.5) {
-      return `Eine wahre Emoji-Party! Mit ${emojiRatio.toFixed(1)} Emojis pro Nachricht wird hier emotional und bildlich kommuniziert. Die Favoriten ${topEmojis.join(' ')} dominieren und verleihen dem Chat eine lebendige, ausdrucksstarke Atmosphäre.`;
-    } else if (emojiRatio > 0.2) {
-      return `Emojis werden gezielt und effektiv eingesetzt (${emojiRatio.toFixed(1)} pro Nachricht). Die Top-Auswahl ${topEmojis.join(' ')} zeigt eine ausgewogene Mischung aus Emotionen und unterstreicht die wichtigsten Botschaften.`;
-    } else {
-      return `Hier wird eher textlastig kommuniziert – Emojis sind die Ausnahme statt die Regel. Das deutet auf einen sachlicheren oder formelleren Gesprächsstil hin.`;
-    }
-  } else {
-    if (emojiRatio > 0.5) {
-      return `A true emoji party! With ${emojiRatio.toFixed(1)} emojis per message, communication here is emotional and visual. The favorites ${topEmojis.join(' ')} dominate and give the chat a lively, expressive atmosphere.`;
-    } else if (emojiRatio > 0.2) {
-      return `Emojis are used strategically and effectively (${emojiRatio.toFixed(1)} per message). The top selection ${topEmojis.join(' ')} shows a balanced mix of emotions and emphasizes key messages.`;
-    } else {
-      return `Communication here is more text-heavy – emojis are the exception rather than the rule. This suggests a more factual or formal conversation style.`;
-    }
-  }
-}
-
-function generateTimeAnalysis(hourlyActivity: Record<string, number>, monthlyActivity: Record<string, number>, isGerman: boolean): string {
-  const peakHour = Object.entries(hourlyActivity).sort(([,a], [,b]) => b - a)[0];
-  const peakMonth = Object.entries(monthlyActivity).sort(([,a], [,b]) => b - a)[0];
-  
-  const hourText = parseInt(peakHour[0]) < 6 
-    ? (isGerman ? "Nachteulen" : "night owls")
-    : parseInt(peakHour[0]) < 12 
-    ? (isGerman ? "Frühaufsteher" : "early birds")
-    : parseInt(peakHour[0]) < 18 
-    ? (isGerman ? "Nachmittags-Chatter" : "afternoon chatters")
-    : (isGerman ? "Abend-Gesellschaft" : "evening socializers");
-  
-  if (isGerman) {
-    return `Die Gruppe besteht hauptsächlich aus ${hourText} – Peak-Zeit ist ${peakHour[0]}:00 Uhr. Der aktivste Monat war ${new Date(peakMonth[0] + '-01').toLocaleDateString('de', { month: 'long' })}, was möglicherweise mit besonderen Ereignissen oder Lebensphasen zusammenhängt.`;
-  } else {
-    return `The group consists mainly of ${hourText} – peak time is ${peakHour[0]}:00. The most active month was ${new Date(peakMonth[0] + '-01').toLocaleDateString('en', { month: 'long' })}, possibly coinciding with special events or life phases.`;
-  }
-}
-
-function generateDynamicsAnalysis(messages: Message[], participants: string[], isGerman: boolean): string {
-  // Analyze conversation patterns
-  const conversationStarters = participants.reduce((acc, p) => {
-    acc[p] = 0;
-    return acc;
-  }, {} as Record<string, number>);
-  
-  for (let i = 1; i < messages.length; i++) {
-    const currentMessage = messages[i];
-    const prevMessage = messages[i - 1];
-    
-    // If there's a significant time gap (> 2 hours), consider it a new conversation
-    const timeDiff = (currentMessage.timestamp.getTime() - prevMessage.timestamp.getTime()) / (1000 * 60 * 60);
-    if (timeDiff > 2) {
-      conversationStarters[currentMessage.sender]++;
-    }
-  }
-  
-  const topStarter = Object.entries(conversationStarters).sort(([,a], [,b]) => b - a)[0];
-  
-  if (isGerman) {
-    return `${topStarter[0]} ist der natürliche Gesprächs-Initiator mit ${topStarter[1]} neuen Themen. Die Gruppendynamik zeigt ${participants.length > 2 ? 'eine lebhafte Multi-Person-Unterhaltung' : 'einen intensiven Dialog'}, bei dem ${participants.length > 2 ? 'jeder seine Rolle findet' : 'beide Seiten aktiv partizipieren'}.`;
-  } else {
-    return `${topStarter[0]} is the natural conversation initiator with ${topStarter[1]} new topics. Group dynamics show ${participants.length > 2 ? 'a lively multi-person conversation' : 'an intense dialogue'} where ${participants.length > 2 ? 'everyone finds their role' : 'both sides actively participate'}.`;
-  }
-}
-
-function detectRedFlags(messages: Message[], responseDelays: Record<string, number[]>, messagesByPerson: Record<string, number>, isGerman: boolean): string[] {
-  const redFlags: string[] = [];
-  
-  // Check for extremely unbalanced conversations
-  const totalMessages = Object.values(messagesByPerson).reduce((sum, count) => sum + count, 0);
-  const maxPercentage = Math.max(...Object.values(messagesByPerson)) / totalMessages;
-  
-  if (maxPercentage > 0.8) {
-    redFlags.push(isGerman 
-      ? "Extrem unausgewogene Gesprächsverteilung - jemand redet, alle anderen schweigen"
-      : "Extremely unbalanced conversation distribution - one person talks, everyone else stays silent"
-    );
-  }
-  
-  // Check for very long response delays
-  const avgDelays = Object.values(responseDelays).flat();
-  if (avgDelays.some(delay => delay > 24 * 60)) { // More than 24 hours
-    redFlags.push(isGerman
-      ? "Sehr lange Antwortzeiten deuten auf nachlassendes Interesse hin"
-      : "Very long response times suggest waning interest"
-    );
-  }
-  
-  // Check for declining activity over time
-  const messagesByMonth = messages.reduce((acc, msg) => {
-    const monthKey = `${msg.timestamp.getFullYear()}-${String(msg.timestamp.getMonth() + 1).padStart(2, '0')}`;
-    acc[monthKey] = (acc[monthKey] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
-  
-  const months = Object.keys(messagesByMonth).sort();
-  if (months.length > 2) {
-    const recentActivity = messagesByMonth[months[months.length - 1]];
-    const peakActivity = Math.max(...Object.values(messagesByMonth));
-    if (recentActivity < peakActivity * 0.3) {
-      redFlags.push(isGerman
-        ? "Stark rückläufige Aktivität - das Interesse schwindet"
-        : "Sharply declining activity - interest is waning"
-      );
-    }
-  }
-  
-  return redFlags;
-}
-
-function findStandoutMoments(messages: Message[], hourlyActivity: Record<string, number>, monthlyActivity: Record<string, number>, isGerman: boolean): string[] {
-  const moments: string[] = [];
-  
-  // Find peak activity days
-  const dailyActivity: Record<string, number> = {};
-  messages.forEach(msg => {
-    const dateKey = msg.timestamp.toDateString();
-    dailyActivity[dateKey] = (dailyActivity[dateKey] || 0) + 1;
+  const completion = await openai!.chat.completions.create({
+    model: "gpt-4o-mini",
+    messages: [
+      {
+        role: "system", 
+        content: "You are an expert chat analyst who creates fun, insightful, and engaging analysis of WhatsApp conversations. Respond only with valid JSON."
+      },
+      { role: "user", content: prompt }
+    ],
+    temperature: 0.7,
+    max_tokens: 2000
   });
-  
-  const peakDay = Object.entries(dailyActivity).sort(([,a], [,b]) => b - a)[0];
-  if (peakDay && peakDay[1] > Object.values(dailyActivity).reduce((sum, count) => sum + count, 0) / Object.keys(dailyActivity).length * 3) {
-    moments.push(isGerman
-      ? `${new Date(peakDay[0]).toLocaleDateString('de')} war ein Chat-Marathon mit ${peakDay[1]} Nachrichten`
-      : `${new Date(peakDay[0]).toLocaleDateString('en')} was a chat marathon with ${peakDay[1]} messages`
-    );
+
+  const response = completion.choices[0]?.message?.content;
+  if (!response) {
+    throw new Error('No response from OpenAI');
   }
   
-  // Find unusual time activity
-  const nightMessages = (hourlyActivity[0] || 0) + (hourlyActivity[1] || 0) + (hourlyActivity[2] || 0) + (hourlyActivity[3] || 0) + (hourlyActivity[4] || 0) + (hourlyActivity[5] || 0);
-  if (nightMessages > messages.length * 0.1) {
-    moments.push(isGerman
-      ? "Bemerkenswerte Nachteulen-Aktivität - wichtige Gespräche passieren nach Mitternacht"
-      : "Notable night owl activity - important conversations happen after midnight"
-    );
+  try {
+    return JSON.parse(response);
+  } catch (error) {
+    console.error('Error parsing OpenAI response:', response);
+    throw new Error('Invalid JSON response from OpenAI');
   }
+}
+
+function generateBasicAnalysis(data: any, isGerman: boolean): any {
+  const topParticipant = Object.entries(data.messagesByPerson).sort(([,a], [,b]) => (b as number) - (a as number))[0];
+  const topPercentage = Math.round(((topParticipant[1] as number) / data.totalMessages) * 100);
   
-  // Find longest conversation streak
-  let maxStreak = 0;
-  let currentStreak = 0;
-  let lastSender = '';
-  
-  messages.forEach(msg => {
-    if (msg.sender === lastSender) {
-      currentStreak++;
-      maxStreak = Math.max(maxStreak, currentStreak);
-    } else {
-      currentStreak = 1;
-      lastSender = msg.sender;
-    }
-  });
-  
-  if (maxStreak > 10) {
-    moments.push(isGerman
-      ? `Längste Nachrichtenserie: ${maxStreak} aufeinanderfolgende Nachrichten - jemand hatte viel zu sagen`
-      : `Longest message streak: ${maxStreak} consecutive messages - someone had a lot to say`
-    );
-  }
-  
-  return moments;
+  return {
+    language: data.language,
+    activityAnalysis: isGerman 
+      ? `${topParticipant[0]} dominiert die Unterhaltung mit ${topPercentage}% aller Nachrichten. Die Gesprächsaktivität zeigt interessante Muster in der Gruppendynamik.`
+      : `${topParticipant[0]} dominates the conversation with ${topPercentage}% of all messages. The chat activity shows interesting patterns in group dynamics.`,
+    responseAnalysis: isGerman
+      ? "Die Antwortzeiten variieren stark zwischen den Teilnehmern und zeigen unterschiedliche Kommunikationsstile auf."
+      : "Response times vary significantly between participants, revealing different communication styles.",
+    languageAnalysis: isGerman
+      ? "Der Tonfall ist größtenteils freundlich und entspannt, mit gelegentlichen emotionalen Höhepunkten."
+      : "The tone is mostly friendly and relaxed, with occasional emotional peaks.",
+    emojiAnalysis: isGerman
+      ? "Emojis werden aktiv zur emotionalen Unterstützung der Nachrichten eingesetzt."
+      : "Emojis are actively used to provide emotional support to messages.",
+    timeAnalysis: isGerman
+      ? `Die aktivste Zeit ist um ${data.peakHour?.[0] || '20'}:00 Uhr, was typische Kommunikationsmuster widerspiegelt.`
+      : `Peak activity is around ${data.peakHour?.[0] || '20'}:00, reflecting typical communication patterns.`,
+    dynamicsAnalysis: isGerman
+      ? "Die Gruppendynamik zeigt eine ausgewogene Mischung aus aktiven und zurückhaltenden Teilnehmern."
+      : "Group dynamics show a balanced mix of active and reserved participants.",
+    redFlags: [],
+    standoutMoments: isGerman
+      ? ["Besonders aktive Gesprächsphasen", "Interessante Emoji-Trends"]
+      : ["Particularly active conversation phases", "Interesting emoji trends"]
+  };
 }
 
 function parseDateTime(dateStr: string, timeStr: string, ampm: string = ''): Date | null {

@@ -54,8 +54,8 @@ export function TimeAnalysis({ analysis }: TimeAnalysisProps) {
   return (
     <div className="grid lg:grid-cols-2 gap-6">
       {/* Hourly Activity */}
-      <Card className="bg-white border border-blue-200">
-        <CardHeader className="text-center pb-4">
+      <Card className="bg-white border border-blue-200 shadow-sm">
+        <CardHeader className="text-center pb-4 bg-gradient-to-r from-blue-50 to-teal-50 rounded-t-xl">
           <CardTitle className="text-lg flex items-center justify-center gap-2 text-gray-800">
             <Clock className="h-4 w-4 text-blue-600" />
             Chat Rhythms
@@ -82,9 +82,9 @@ export function TimeAnalysis({ analysis }: TimeAnalysisProps) {
           </div>
 
           <div className="space-y-3">
-            <div className="p-2 bg-gray-50 rounded border border-gray-200">
+            <div className="p-2 bg-blue-50 rounded border border-blue-200">
               <div className="font-semibold text-blue-700 text-sm">🌟 Prime Time</div>
-              <div className="text-xs text-gray-700">
+              <div className="text-xs text-gray-700 font-medium">
                 {peakHour.hour} - {peakHour.messages} messages
               </div>
             </div>
@@ -92,13 +92,13 @@ export function TimeAnalysis({ analysis }: TimeAnalysisProps) {
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2 bg-yellow-50 rounded text-center border border-yellow-200">
                 <div className="font-medium text-gray-800">Morning Vibe</div>
-                <div className="text-xs text-gray-600">
+                <div className="text-xs text-gray-600 font-medium">
                   {getActivityLevel(9)}
                 </div>
               </div>
               <div className="p-2 bg-orange-50 rounded text-center border border-orange-200">
                 <div className="font-medium text-gray-800">Evening Mode</div>
-                <div className="text-xs text-gray-600">
+                <div className="text-xs text-gray-600 font-medium">
                   {getActivityLevel(21)}
                 </div>
               </div>
@@ -108,8 +108,8 @@ export function TimeAnalysis({ analysis }: TimeAnalysisProps) {
       </Card>
 
       {/* Monthly Activity */}
-      <Card className="bg-white border border-purple-200">
-        <CardHeader className="text-center pb-4">
+      <Card className="bg-white border border-purple-200 shadow-sm">
+        <CardHeader className="text-center pb-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-t-xl">
           <CardTitle className="text-lg flex items-center justify-center gap-2 text-gray-800">
             <Calendar className="h-4 w-4 text-purple-600" />
             Activity Timeline
@@ -137,9 +137,9 @@ export function TimeAnalysis({ analysis }: TimeAnalysisProps) {
           </div>
 
           <div className="space-y-3">
-            <div className="p-2 bg-gray-50 rounded border border-gray-200">
+            <div className="p-2 bg-purple-50 rounded border border-purple-200">
               <div className="font-semibold text-purple-700 text-sm">📅 Peak Month</div>
-              <div className="text-xs text-gray-700">
+              <div className="text-xs text-gray-700 font-medium">
                 {peakMonth.month} - {peakMonth.messages} messages
               </div>
             </div>
@@ -147,13 +147,13 @@ export function TimeAnalysis({ analysis }: TimeAnalysisProps) {
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2 bg-green-50 rounded text-center border border-green-200">
                 <div className="font-medium text-gray-800">Total Months</div>
-                <div className="text-xs text-gray-600">
+                <div className="text-xs text-gray-600 font-medium">
                   {monthlyData.length} active months
                 </div>
               </div>
               <div className="p-2 bg-blue-50 rounded text-center border border-blue-200">
                 <div className="font-medium text-gray-800">Consistency</div>
-                <div className="text-xs text-gray-600">
+                <div className="text-xs text-gray-600 font-medium">
                   {monthlyData.length > 6 ? 'Very Active 🚀' : 'Steady Flow 📊'}
                 </div>
               </div>

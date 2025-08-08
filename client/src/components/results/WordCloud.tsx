@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BookOpen, Hash } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 interface WordCloudProps {
@@ -20,7 +20,7 @@ export function WordCloud({ analysis }: WordCloudProps) {
       <Card className="text-center p-6 bg-white border border-green-200">
         <BookOpen className="h-10 w-10 text-green-500 mx-auto mb-3" />
         <h3 className="text-lg font-bold mb-2 text-gray-800">{t('analysis.vault.title')}</h3>
-        <p className="text-gray-600">Every word is unique - what a creative communicator! 🦋</p>
+        <p className="text-gray-700">Every word is unique - what a creative communicator! 🦋</p>
       </Card>
     );
   }
@@ -90,4 +90,13 @@ export function WordCloud({ analysis }: WordCloudProps) {
         <div className="mt-4 p-4 bg-gradient-to-br from-green-50 to-teal-50 rounded-lg border border-green-200">
           <h4 className="font-semibold mb-2 text-gray-800">📝 {t('analysis.vault.insights')}</h4>
           <ul className="text-sm text-gray-700 space-y-1">
-            <li>
+            <li>• {t('analysis.vault.favorite')} <strong>"{topWords[0]?.word}"</strong> ({topWords[0]?.count} times)</li>
+            <li>• Diverse vocabulary with {topWords.length} {t('analysis.vault.diverse')}</li>
+            <li>• Communication style is {topWords.length > 50 ? t('analysis.vault.style.rich') : t('analysis.vault.style.focused')} 📚</li>
+            <li>• {t('analysis.vault.personality')}</li>
+          </ul>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

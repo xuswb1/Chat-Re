@@ -47,13 +47,13 @@ export function CompactAnalysis({ analysis }: CompactAnalysisProps) {
               <div className="text-3xl font-bold mb-1">
                 {analysis.totalMessages.toLocaleString()}
               </div>
-              <div className="text-purple-100 text-sm">Messages</div>
+              <div className="text-purple-100 text-sm font-medium">Messages</div>
             </div>
             <div>
               <div className="text-3xl font-bold mb-1">
                 {analysis.participants.length}
               </div>
-              <div className="text-purple-100 text-sm">
+              <div className="text-purple-100 text-sm font-medium">
                 {insights.isMultiFile ? `People (${insights.fileCount} files)` : 'People'}
               </div>
             </div>
@@ -61,13 +61,13 @@ export function CompactAnalysis({ analysis }: CompactAnalysisProps) {
               <div className="text-3xl font-bold mb-1">
                 {totalEmojis.toLocaleString()}
               </div>
-              <div className="text-purple-100 text-sm">Emojis</div>
+              <div className="text-purple-100 text-sm font-medium">Emojis</div>
             </div>
             <div>
               <div className="text-3xl font-bold mb-1">
                 {avgMessagesPerPerson}
               </div>
-              <div className="text-purple-100 text-sm">Avg/Person</div>
+              <div className="text-purple-100 text-sm font-medium">Avg/Person</div>
             </div>
           </div>
         </CardContent>
@@ -114,12 +114,12 @@ export function CompactAnalysis({ analysis }: CompactAnalysisProps) {
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-xl text-gray-900">{messageCount.toLocaleString()}</div>
-                      <div className="text-gray-500 text-sm">{percentage}% of chat</div>
+                      <div className="text-gray-600 text-sm font-medium">{percentage}% of chat</div>
                     </div>
                   </div>
                   
                   {/* Progress Bar */}
-                  <div className="w-full bg-gray-100 rounded-full h-2 mb-2">
+                  <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
                     <div 
                       className={`h-2 rounded-full transition-all duration-1000 ease-out
                         ${index === 0 ? 'bg-gradient-to-r from-yellow-400 to-orange-500' :
@@ -206,14 +206,14 @@ export function CompactAnalysis({ analysis }: CompactAnalysisProps) {
               <div className="space-y-3">
                 <div className="text-center mb-4">
                   <div className="text-4xl mb-2">{insights.topEmojis[0]?.emoji}</div>
-                  <div className="text-sm text-gray-600">Your #1 Emoji MVP</div>
+                  <div className="text-sm text-gray-600 font-medium">Your #1 Emoji MVP</div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {insights.topEmojis.slice(0, 6).map((emoji, index) => (
                     <div key={emoji.emoji} className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
                       <div className="flex items-center gap-2">
                         <span className="text-lg">{emoji.emoji}</span>
-                        <span className="text-xs text-gray-500">#{index + 1}</span>
+                        <span className="text-xs text-gray-600 font-medium">#{index + 1}</span>
                       </div>
                       <span className="font-bold text-sm text-gray-800">{emoji.count}</span>
                     </div>
@@ -224,7 +224,7 @@ export function CompactAnalysis({ analysis }: CompactAnalysisProps) {
             ) : (
               <div className="text-center py-6">
                 <div className="text-4xl mb-3">🤔</div>
-                <p className="text-gray-600">No emojis found - you're keeping it real!</p>
+                <p className="text-gray-600 font-medium">No emojis found - you're keeping it real!</p>
               </div>
             )}
           </CardContent>
@@ -244,27 +244,27 @@ export function CompactAnalysis({ analysis }: CompactAnalysisProps) {
               <div className="space-y-3">
                 <div className="text-center mb-4">
                   <div className="text-2xl font-bold text-purple-600 mb-1">"{insights.topWords[0]?.word}"</div>
-                  <div className="text-sm text-gray-600">Your signature word</div>
+                  <div className="text-sm text-gray-600 font-medium">Your signature word</div>
                 </div>
                 <div className="space-y-2">
                   {insights.topWords.slice(0, 6).map((word, index) => (
                     <div key={word.word} className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-sm text-gray-800">{word.word}</span>
-                        <span className="text-xs text-gray-500">#{index + 1}</span>
+                        <span className="text-xs text-gray-600 font-medium">#{index + 1}</span>
                       </div>
                       <span className="font-bold text-sm text-gray-800">{word.count}</span>
                     </div>
                   ))}
                 </div>
-                <p className="text-xs text-gray-600 mt-3">
+                <p className="text-xs text-gray-600 mt-3 font-medium">
                   Your vocabulary reveals {insights.topWords.length} unique words
                 </p>
               </div>
             ) : (
               <div className="text-center py-6">
                 <div className="text-4xl mb-3">📝</div>
-                <p className="text-gray-600">Analyzing your word patterns...</p>
+                <p className="text-gray-600 font-medium">Analyzing your word patterns...</p>
               </div>
             )}
           </CardContent>
@@ -311,7 +311,7 @@ export function CompactAnalysis({ analysis }: CompactAnalysisProps) {
               {insights.analysis.redFlags.map((flag, index) => (
                 <div key={index} className="flex items-start gap-3 p-3 bg-white rounded-lg shadow-sm">
                   <div className="w-2 h-2 bg-red-500 rounded-full mt-2 flex-shrink-0"></div>
-                  <p className="text-gray-700 text-sm leading-relaxed">{flag}</p>
+                  <p className="text-gray-700 text-sm leading-relaxed font-medium">{flag}</p>
                 </div>
               ))}
             </div>
@@ -335,7 +335,7 @@ export function CompactAnalysis({ analysis }: CompactAnalysisProps) {
               {insights.analysis.standoutMoments.map((moment, index) => (
                 <div key={index} className="flex items-start gap-3 p-3 bg-white rounded-lg shadow-sm">
                   <div className="w-2 h-2 bg-amber-500 rounded-full mt-2 flex-shrink-0"></div>
-                  <p className="text-gray-700 text-sm leading-relaxed">{moment}</p>
+                  <p className="text-gray-700 text-sm leading-relaxed font-medium">{moment}</p>
                 </div>
               ))}
             </div>
@@ -347,11 +347,11 @@ export function CompactAnalysis({ analysis }: CompactAnalysisProps) {
       <div className="text-center p-6 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl border">
         <div className="flex items-center justify-center gap-2 mb-2">
           <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-          <p className="text-sm font-medium text-gray-700">
+          <p className="text-sm font-medium text-gray-800">
             Analysis Language: <strong>{insights.analysis.language}</strong>
           </p>
         </div>
-        <p className="text-xs text-gray-600">
+        <p className="text-xs text-gray-600 font-medium">
           Your chat wrapped is ready! 🎉
         </p>
       </div>

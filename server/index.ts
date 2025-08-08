@@ -34,7 +34,8 @@ app.post('/api/upload-chat', upload.array('chatFiles', 10), async (req, res) => 
     console.log('Received file upload request');
     
     if (!req.files || req.files.length === 0) {
-      return res.status(400).json({ error: 'No files uploaded' });
+      res.status(400).json({ error: 'No files uploaded' });
+      return;
     }
     
     const files = req.files as Express.Multer.File[];
@@ -67,19 +68,20 @@ app.post('/api/upload-chat', upload.array('chatFiles', 10), async (req, res) => 
       const chatContent = chatEntry.getData().toString('utf8');
       
       // Parse chat content
-      const analysis = parseWhatsAppChat(chatContent);
+      const analysis = await parseWhatsAppChat(chatContent);
       chatAnalyses.push(analysis);
       fileNames.push(file.originalname);
     }
     
     if (chatAnalyses.length === 0) {
-      return res.status(400).json({ error: 'No valid chat files found in uploaded ZIP files' });
+      res.status(400).json({ error: 'No valid chat files found in uploaded ZIP files' });
+      return;
     }
     
     // Merge analyses if multiple files
     const finalAnalysis = chatAnalyses.length === 1 
       ? chatAnalyses[0] 
-      : mergeChatAnalyses(chatAnalyses);
+      : await mergeChatAnalyses(chatAnalyses);
     
     console.log('Chat analysis completed');
     
@@ -129,7 +131,8 @@ app.get('/api/analysis/:sessionId', async (req, res) => {
       .executeTakeFirst();
     
     if (!result) {
-      return res.status(404).json({ error: 'Analysis not found' });
+      res.status(404).json({ error: 'Analysis not found' });
+      return;
     }
     
     const analysis = {

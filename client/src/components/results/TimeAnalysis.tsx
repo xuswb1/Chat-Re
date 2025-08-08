@@ -44,11 +44,11 @@ export function TimeAnalysis({ analysis }: TimeAnalysisProps) {
     const maxMessages = Math.max(...Object.values(hourlyActivity));
     const ratio = messages / maxMessages;
     
-    if (ratio > 0.8) return 'Very High 🔥';
-    if (ratio > 0.6) return 'High 📈';
-    if (ratio > 0.4) return 'Medium 📊';
-    if (ratio > 0.2) return 'Low 📉';
-    return 'Very Low 😴';
+    if (ratio > 0.8) return 'Peak Energy 🔥';
+    if (ratio > 0.6) return 'High Activity 📈';
+    if (ratio > 0.4) return 'Active Phase 📊';
+    if (ratio > 0.2) return 'Quiet Time 📉';
+    return 'Rest Mode 😴';
   };
 
   return (
@@ -58,7 +58,7 @@ export function TimeAnalysis({ analysis }: TimeAnalysisProps) {
         <CardHeader className="text-center pb-4">
           <CardTitle className="text-lg flex items-center justify-center gap-2 text-gray-800">
             <Clock className="h-4 w-4 text-blue-600" />
-            Daily Activity Pattern
+            Chat Rhythms
           </CardTitle>
         </CardHeader>
         
@@ -83,7 +83,7 @@ export function TimeAnalysis({ analysis }: TimeAnalysisProps) {
 
           <div className="space-y-3">
             <div className="p-2 bg-gray-50 rounded border border-gray-200">
-              <div className="font-semibold text-blue-700 text-sm">🌟 Peak Activity</div>
+              <div className="font-semibold text-blue-700 text-sm">🌟 Prime Time</div>
               <div className="text-xs text-gray-700">
                 {peakHour.hour} - {peakHour.messages} messages
               </div>
@@ -91,13 +91,13 @@ export function TimeAnalysis({ analysis }: TimeAnalysisProps) {
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2 bg-yellow-50 rounded text-center border border-yellow-200">
-                <div className="font-medium text-gray-800">Morning</div>
+                <div className="font-medium text-gray-800">Morning Vibe</div>
                 <div className="text-xs text-gray-600">
                   {getActivityLevel(9)}
                 </div>
               </div>
               <div className="p-2 bg-orange-50 rounded text-center border border-orange-200">
-                <div className="font-medium text-gray-800">Evening</div>
+                <div className="font-medium text-gray-800">Evening Mode</div>
                 <div className="text-xs text-gray-600">
                   {getActivityLevel(21)}
                 </div>
@@ -112,7 +112,7 @@ export function TimeAnalysis({ analysis }: TimeAnalysisProps) {
         <CardHeader className="text-center pb-4">
           <CardTitle className="text-lg flex items-center justify-center gap-2 text-gray-800">
             <Calendar className="h-4 w-4 text-purple-600" />
-            Monthly Chat Trends
+            Activity Timeline
           </CardTitle>
         </CardHeader>
         
@@ -144,12 +144,19 @@ export function TimeAnalysis({ analysis }: TimeAnalysisProps) {
               </div>
             </div>
 
-            <div className="p-2 bg-gray-50 rounded border border-gray-200">
-              <div className="font-semibold mb-1 text-gray-800 text-sm">📊 Timeline:</div>
-              <ul className="text-xs text-gray-700 space-y-1">
-                <li>• Most active: <strong>{peakMonth.month}</strong></li>
-                <li>• Active months: <strong>{monthlyData.length}</strong></li>
-              </ul>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="p-2 bg-green-50 rounded text-center border border-green-200">
+                <div className="font-medium text-gray-800">Total Months</div>
+                <div className="text-xs text-gray-600">
+                  {monthlyData.length} active months
+                </div>
+              </div>
+              <div className="p-2 bg-blue-50 rounded text-center border border-blue-200">
+                <div className="font-medium text-gray-800">Consistency</div>
+                <div className="text-xs text-gray-600">
+                  {monthlyData.length > 6 ? 'Very Active 🚀' : 'Steady Flow 📊'}
+                </div>
+              </div>
             </div>
           </div>
         </CardContent>

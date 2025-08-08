@@ -87,8 +87,8 @@ export function ResultsPage() {
     if (navigator.share && analysis) {
       try {
         await navigator.share({
-          title: 'My Chat Rewind 2024',
-          text: `Check out my WhatsApp year in review! ${analysis.totalMessages.toLocaleString()} messages analyzed 📊`,
+          title: 'My Chat Analysis 2024',
+          text: `Check out my WhatsApp chat analysis! ${analysis.totalMessages.toLocaleString()} messages analyzed 📊`,
           url: window.location.href,
         });
       } catch (err) {
@@ -109,7 +109,7 @@ export function ResultsPage() {
         <div className="text-center">
           <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-200 border-t-purple-600 mx-auto mb-6"></div>
           <h2 className="text-2xl font-bold mb-2 text-gray-800">Analyzing Your Chat...</h2>
-          <p className="text-lg text-gray-600">Creating your personalized Rewind ✨</p>
+          <p className="text-lg text-gray-600">Creating your personalized analysis ✨</p>
         </div>
       </div>
     );
@@ -150,7 +150,7 @@ export function ResultsPage() {
             <div className="flex gap-3">
               <PDFExport 
                 elementId="chat-analysis-content" 
-                filename={`chat-rewind-${analysis.sessionId}`}
+                filename={`chat-analysis-${analysis.sessionId}`}
                 isCompact={true}
               />
               <Button 
@@ -170,7 +170,7 @@ export function ResultsPage() {
             <div className="inline-flex items-center gap-3 mb-4">
               <div className="w-3 h-3 bg-purple-500 rounded-full animate-pulse"></div>
               <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-purple-600 via-blue-600 to-teal-600 bg-clip-text text-transparent">
-                Your Chat Rewind 2024
+                Your Chat Analysis
               </h1>
               <div className="w-3 h-3 bg-teal-500 rounded-full animate-pulse"></div>
             </div>
@@ -178,7 +178,7 @@ export function ResultsPage() {
               <p className="text-lg md:text-xl text-gray-800 font-medium">
                 {isMultiFile 
                   ? `🔗 Combined analysis from ${analysis.insights.fileCount} chat files` 
-                  : `💬 Your year in ${analysis.fileName.replace('.zip', '')}`
+                  : `💬 Analysis of ${analysis.fileName.replace('.zip', '')}`
                 }
               </p>
               {isMultiFile && (
@@ -207,10 +207,10 @@ export function ResultsPage() {
           <div className="text-center mt-16 p-8 bg-white border border-purple-200 rounded-2xl shadow-xl">
             <div className="text-4xl mb-4">🎉</div>
             <h3 className="text-2xl md:text-3xl font-bold mb-4 text-gray-800">
-              Ready for another Chat Rewind?
+              Ready for another Chat Analysis?
             </h3>
             <p className="text-gray-600 mb-6 text-lg">
-              Discover the stories hidden in your other conversations
+              Discover the insights hidden in your other conversations
             </p>
             <Link to="/upload">
               <Button className="bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700 px-8 py-4 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all duration-200">
@@ -237,7 +237,7 @@ export function ResultsPage() {
           <div className="flex gap-3">
             <PDFExport 
               elementId="chat-analysis-content" 
-              filename={`chat-rewind-${analysis.sessionId}`}
+              filename={`chat-analysis-${analysis.sessionId}`}
               isCompact={false}
             />
             <Button 
@@ -257,7 +257,7 @@ export function ResultsPage() {
           <div className="inline-flex items-center gap-3 mb-4">
             <div className="w-3 h-3 bg-purple-500 rounded-full animate-pulse"></div>
             <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-purple-600 via-blue-600 to-teal-600 bg-clip-text text-transparent">
-              Your Chat Rewind 2024
+              Your Chat Analysis
             </h1>
             <div className="w-3 h-3 bg-teal-500 rounded-full animate-pulse"></div>
           </div>
@@ -265,7 +265,7 @@ export function ResultsPage() {
             <p className="text-lg md:text-xl text-gray-800 font-medium">
               {isMultiFile 
                 ? `🔗 Combined analysis from ${analysis.insights.fileCount} chat files` 
-                : `💬 Your year in ${analysis.fileName.replace('.zip', '')}`
+                : `💬 Analysis of ${analysis.fileName.replace('.zip', '')}`
               }
             </p>
             {isMultiFile && (
@@ -317,10 +317,10 @@ export function ResultsPage() {
         <div className="text-center mt-16 p-8 bg-white border border-purple-200 rounded-2xl shadow-xl">
           <div className="text-4xl mb-4">🎉</div>
           <h3 className="text-2xl md:text-3xl font-bold mb-4 text-gray-800">
-            Ready for another Chat Rewind?
+            Ready for another Chat Analysis?
           </h3>
           <p className="text-gray-600 mb-6 text-lg">
-            Discover the stories hidden in your other conversations
+            Discover the insights hidden in your other conversations
           </p>
           <Link to="/upload">
             <Button className="bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700 px-8 py-4 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all duration-200">

@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { MessageCircle, BarChart3, Heart, Sparkles } from 'lucide-react';
+import { MessageCircle, BarChart3, Brain, Sparkles, Clock, Users } from 'lucide-react';
 
 export function HomePage() {
   return (
@@ -16,13 +16,13 @@ export function HomePage() {
           </h1>
         </div>
         <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
-          Get your WhatsApp year in review! 📊 Discover your chat patterns, emoji obsessions, 
-          and friendship dynamics with a fun Spotify Wrapped-style analysis ✨
+          Get your WhatsApp chat analysis! 📊 Discover your messaging patterns, communication style, 
+          and conversation dynamics with AI-powered insights ✨
         </p>
         
         <Link to="/upload">
           <Button size="lg" className="bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700 text-white px-8 py-4 text-lg">
-            Start Your Chat Rewind 🚀
+            Start Your Chat Analysis 🚀
           </Button>
         </Link>
       </div>
@@ -31,25 +31,49 @@ export function HomePage() {
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
         <Card className="p-6 text-center hover:shadow-lg transition-all duration-300 border-2 hover:border-purple-200">
           <BarChart3 className="h-12 w-12 text-purple-500 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">Message Analytics</h3>
+          <h3 className="text-lg font-semibold mb-2">Communication DNA</h3>
           <p className="text-gray-600 text-sm">
-            See who texts the most, message patterns over time, and chat activity insights
+            Discover who texts the most, response patterns, and conversation activity insights
           </p>
         </Card>
 
         <Card className="p-6 text-center hover:shadow-lg transition-all duration-300 border-2 hover:border-teal-200">
           <Sparkles className="h-12 w-12 text-teal-500 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">Emoji Wrapped</h3>
+          <h3 className="text-lg font-semibold mb-2">Expression Champions</h3>
           <p className="text-gray-600 text-sm">
-            Discover your most-used emojis and become the emoji champion of your group
+            Analyze your emoji usage, word patterns, and unique communication style
           </p>
         </Card>
 
         <Card className="p-6 text-center hover:shadow-lg transition-all duration-300 border-2 hover:border-pink-200">
-          <Heart className="h-12 w-12 text-pink-500 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">Friendship Roles</h3>
+          <Users className="h-12 w-12 text-pink-500 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold mb-2">Chat Personalities</h3>
           <p className="text-gray-600 text-sm">
-            Get fun labels like "Double Texter", "Emoji Overuser", or "Ghosting Champ"
+            Get fun labels like "Speed Responder", "Emoji Enthusiast", or "Thoughtful Texter"
+          </p>
+        </Card>
+
+        <Card className="p-6 text-center hover:shadow-lg transition-all duration-300 border-2 hover:border-blue-200">
+          <Brain className="h-12 w-12 text-blue-500 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold mb-2">AI Insights</h3>
+          <p className="text-gray-600 text-sm">
+            Smart analysis of your conversation dynamics and communication patterns
+          </p>
+        </Card>
+
+        <Card className="p-6 text-center hover:shadow-lg transition-all duration-300 border-2 hover:border-orange-200">
+          <Clock className="h-12 w-12 text-orange-500 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold mb-2">Activity Timeline</h3>
+          <p className="text-gray-600 text-sm">
+            See when you're most active and discover your chatting rhythms
+          </p>
+        </Card>
+
+        <Card className="p-6 text-center hover:shadow-lg transition-all duration-300 border-2 hover:border-green-200">
+          <MessageCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold mb-2">Multi-Language</h3>
+          <p className="text-gray-600 text-sm">
+            Supports German and English chats with culturally aware analysis
           </p>
         </Card>
       </div>
@@ -70,16 +94,16 @@ export function HomePage() {
             <div className="w-12 h-12 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center font-bold text-lg mx-auto">
               2
             </div>
-            <h3 className="font-semibold">Upload & Analyze</h3>
-            <p className="text-sm text-gray-600">Upload your file and let our AI analyze your chat patterns</p>
+            <h3 className="font-semibold">AI Analysis</h3>
+            <p className="text-sm text-gray-600">Our AI analyzes your messages, patterns, and communication style</p>
           </div>
           
           <div className="space-y-3">
             <div className="w-12 h-12 bg-pink-100 text-pink-600 rounded-full flex items-center justify-center font-bold text-lg mx-auto">
               3
             </div>
-            <h3 className="font-semibold">Get Your Rewind</h3>
-            <p className="text-sm text-gray-600">Discover insights, share with friends, and laugh at your patterns</p>
+            <h3 className="font-semibold">Discover Insights</h3>
+            <p className="text-sm text-gray-600">Get personalized insights, share with friends, and learn about your chat style</p>
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
-import { Expand, Minimize2 } from 'lucide-react';
+import { LayoutGrid, Rows3 } from 'lucide-react';
 
 interface ViewToggleProps {
   isCompact: boolean;
@@ -24,8 +24,8 @@ export function ViewToggle({ isCompact, onToggle }: ViewToggleProps) {
               }
             `}
           >
-            <Expand className="h-4 w-4" />
-            <span className="font-medium">Wide View</span>
+            <LayoutGrid className="h-4 w-4" />
+            <span className="font-medium">Detailed View</span>
           </Button>
           <Button
             variant={isCompact ? "default" : "ghost"}
@@ -39,8 +39,8 @@ export function ViewToggle({ isCompact, onToggle }: ViewToggleProps) {
               }
             `}
           >
-            <Minimize2 className="h-4 w-4" />
-            <span className="font-medium">Compact View</span>
+            <Rows3 className="h-4 w-4" />
+            <span className="font-medium">Summary View</span>
           </Button>
         </div>
       </div>

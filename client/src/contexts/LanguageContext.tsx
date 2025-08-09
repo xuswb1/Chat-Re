@@ -64,8 +64,8 @@ const translations = {
     'results.ready.subtitle': 'Discover the insights hidden in your other conversations',
     'results.upload.another': 'Upload Another Chat',
     'results.complete': 'Analysis Complete',
-    'results.view.wide': 'Wide View',
-    'results.view.compact': 'Compact View',
+    'results.view.detailed': 'Detailed View',
+    'results.view.summary': 'Summary View',
     
     // Analysis Components
     'analysis.champions.title': 'Expression Champions',
@@ -100,121 +100,4 @@ const translations = {
     // Header
     'nav.home': 'Zurück zur Startseite',
     'nav.share': 'Teilen',
-    'nav.export': 'PDF exportieren',
-    
-    // Home Page
-    'home.title': 'Chat Rewind',
-    'home.subtitle': 'Hol dir deine WhatsApp Chat-Analyse! 📊 Entdecke deine Nachrichtenmuster, deinen Kommunikationsstil und die Gesprächsdynamiken mit KI-gestützten Einblicken ✨',
-    'home.cta': 'Starte deine Chat-Analyse 🚀',
-    'home.features.dna': 'Kommunikations-DNA',
-    'home.features.dna.desc': 'Entdecke wer am meisten schreibt, Antwortmuster und Einblicke in die Gesprächsaktivität',
-    'home.features.champions': 'Ausdrucks-Champions',
-    'home.features.champions.desc': 'Analysiere deine Emoji-Nutzung, Wortmuster und deinen einzigartigen Kommunikationsstil',
-    'home.features.personalities': 'Chat-Persönlichkeiten',
-    'home.features.personalities.desc': 'Erhalte lustige Bezeichnungen wie "Schnell-Antworter", "Emoji-Enthusiast" oder "Bedächtiger Texter"',
-    'home.features.ai': 'KI-Einblicke',
-    'home.features.ai.desc': 'Intelligente Analyse deiner Gesprächsdynamiken und Kommunikationsmuster',
-    'home.features.timeline': 'Aktivitäts-Timeline',
-    'home.features.timeline.desc': 'Sieh wann du am aktivsten bist und entdecke deine Chat-Rhythmen',
-    'home.features.multilang': 'Mehrsprachig',
-    'home.features.multilang.desc': 'Unterstützt deutsche und englische Chats mit kulturell bewusster Analyse',
-    'home.howto.title': 'So funktioniert es',
-    'home.howto.step1': 'Chat exportieren',
-    'home.howto.step1.desc': 'Exportiere deinen WhatsApp-Chat als ZIP-Datei von deinem Handy',
-    'home.howto.step2': 'KI-Analyse',
-    'home.howto.step2.desc': 'Unsere KI analysiert deine Nachrichten, Muster und deinen Kommunikationsstil',
-    'home.howto.step3': 'Erkenntnisse entdecken',
-    'home.howto.step3.desc': 'Erhalte personalisierte Einblicke, teile sie mit Freunden und lerne deinen Chat-Stil kennen',
-    
-    // Upload Page
-    'upload.title': 'Lade deine WhatsApp-Chats hoch',
-    'upload.subtitle': 'Du kannst mehrere ZIP-Dateien hochladen (max. 10). Falls sie von derselben Person sind, kombinieren wir sie für eine umfassende Analyse.',
-    'upload.cta': 'Analyse starten 🚀',
-    'upload.analyzing': 'Analysiere deinen Chat...',
-    'upload.howto.title': 'So exportierst du deinen WhatsApp-Chat:',
-    'upload.howto.step1': 'Öffne WhatsApp und gehe zu dem Chat, den du analysieren möchtest',
-    'upload.howto.step2': 'Tippe auf den Chat-Namen oben → Chat exportieren',
-    'upload.howto.step3': 'Wähle "Ohne Medien" und speichere als ZIP-Datei',
-    'upload.howto.step4': 'Lade die ZIP-Datei(en) hier hoch',
-    'upload.howto.step5': 'Für mehrere Chats derselben Person, lade alle ZIP-Dateien zusammen hoch',
-    
-    // Results Page
-    'results.title': 'Deine Chat-Analyse',
-    'results.analyzing': 'Analysiere deinen Chat...',
-    'results.subtitle': 'Erstelle deine personalisierte Analyse ✨',
-    'results.error': 'Ups! Etwas ist schief gelaufen',
-    'results.error.notfound': 'Analyse nicht gefunden',
-    'results.try.another': 'Anderen Chat versuchen',
-    'results.ready.title': 'Bereit für eine weitere Chat-Analyse?',
-    'results.ready.subtitle': 'Entdecke die Einblicke, die in deinen anderen Unterhaltungen verborgen sind',
-    'results.upload.another': 'Weiteren Chat hochladen',
-    'results.complete': 'Analyse abgeschlossen',
-    'results.view.wide': 'Breite Ansicht',
-    'results.view.compact': 'Kompakte Ansicht',
-    
-    // Analysis Components
-    'analysis.champions.title': 'Ausdrucks-Champions',
-    'analysis.champions.subtitle': 'Dein emotionales Vokabular',
-    'analysis.champions.signature': 'Dein Erkennungszeichen!',
-    'analysis.champions.hall': 'Deine Emoji-Ruhmeshalle',
-    'analysis.champions.insights': 'Ausdrucks-Einblicke:',
-    'analysis.champions.fluent': 'Du sprichst fließend die Sprache der Emojis! 📱',
-    'analysis.champions.goto': 'ist eindeutig dein bevorzugter Ausdruck',
-    'analysis.champions.different': 'verschiedene Emoji-Typen',
-    'analysis.champions.personality': 'Dein Emoji-Stil verleiht jeder Nachricht Persönlichkeit ✨',
-    'analysis.champions.noemo': 'Keine Emojis gefunden - du bleibst bei den Fakten!',
-    
-    'analysis.vault.title': 'Wort-Schatzkammer',
-    'analysis.vault.subtitle': 'Deine meist-geliebten Wörter enthüllt',
-    'analysis.vault.champions': 'Wort-Champions',
-    'analysis.vault.insights': 'Sprach-Einblicke:',
-    'analysis.vault.favorite': 'Dein Lieblingswort:',
-    'analysis.vault.diverse': 'charakteristische Wörter',
-    'analysis.vault.style.rich': 'reich und ausdrucksstark',
-    'analysis.vault.style.focused': 'fokussiert und direkt',
-    'analysis.vault.personality': 'Deine Wortwahl verrät deine einzigartige Persönlichkeit ✨',
-    
-    // Common
-    'common.messages': 'Nachrichten',
-    'common.people': 'Personen',
-    'common.emojis': 'Emojis',
-    'common.files': 'Dateien',
-    'common.and': 'und'
-  }
-};
-
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguage] = React.useState<Language>('en');
-
-  const t = React.useCallback((key: string): string => {
-    return translations[language][key as keyof typeof translations['en']] || key;
-  }, [language]);
-
-  React.useEffect(() => {
-    // Detect browser language
-    const browserLang = navigator.language.toLowerCase();
-    if (browserLang.startsWith('de')) {
-      setLanguage('de');
-    }
-  }, []);
-
-  const value = React.useMemo(() => ({
-    language,
-    setLanguage,
-    t
-  }), [language, t]);
-
-  return (
-    <LanguageContext.Provider value={value}>
-      {children}
-    </LanguageContext.Provider>
-  );
-}
-
-export function useLanguage() {
-  const context = React.useContext(LanguageContext);
-  if (context === undefined) {
-    throw new Error('useLanguage must be used within a LanguageProvider');
-  }
-  return context;
-}
+    'nav.export

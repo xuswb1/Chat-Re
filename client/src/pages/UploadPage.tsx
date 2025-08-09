@@ -4,18 +4,26 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
-import { Upload, FileText, ArrowLeft, X } from 'lucide-react';
+import { Upload, FileText, ArrowLeft, X, Sparkles, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { LanguageToggle } from '@/components/LanguageToggle';
 
 export function UploadPage() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [files, setFiles] = React.useState<FileList | null>(null);
   const [isUploading, setIsUploading] = React.useState(false);
   const [uploadProgress, setUploadProgress] = React.useState(0);
   const [error, setError] = React.useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = React.useState(false);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = event.target.files;
+    processFiles(selectedFiles);
+  };
+
+  const processFiles = (selectedFiles: FileList | null) => {
     if (selectedFiles && selectedFiles.length > 0) {
       // Check if all files are ZIP files
       const invalidFiles = Array.from(selectedFiles).filter(
@@ -35,6 +43,22 @@ export function UploadPage() {
       setFiles(selectedFiles);
       setError(null);
     }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    processFiles(e.dataTransfer.files);
   };
 
   const removeFile = (indexToRemove: number) => {
@@ -99,130 +123,223 @@ export function UploadPage() {
   const totalSize = files ? Array.from(files).reduce((sum, file) => sum + file.size, 0) : 0;
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-2xl">
-      <div className="mb-6">
-        <Link to="/" className="inline-flex items-center text-purple-600 hover:text-purple-800">
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Home
-        </Link>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-teal-50">
+      <div className="container mx-auto px-4 py-8 max-w-4xl">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <Link to="/" className="inline-flex items-center text-purple-600 hover:text-purple-800 transition-colors">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            <span className="font-medium">{t('nav.home')}</span>
+          </Link>
+          <LanguageToggle />
+        </div>
 
-      <Card className="border-2 border-dashed border-purple-200 hover:border-purple-400 transition-colors">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl flex items-center justify-center gap-2 text-gray-800">
-            <Upload className="h-6 w-6 text-purple-600" />
-            Upload Your WhatsApp Chats
-          </CardTitle>
-        </CardHeader>
-        
-        <CardContent className="space-y-6">
-          {!isUploading ? (
-            <>
-              <div className="text-center space-y-4">
-                <div className="mx-auto w-32 h-32 bg-purple-50 rounded-full flex items-center justify-center">
-                  <FileText className="h-16 w-16 text-purple-400" />
-                </div>
-                
-                <div>
-                  <p className="text-lg font-medium mb-2 text-gray-800">Select your exported WhatsApp chat ZIP files</p>
-                  <p className="text-sm text-gray-700">
-                    You can upload multiple ZIP files (max 10). If they're from the same person, we'll merge them for a comprehensive analysis.
-                  </p>
-                </div>
-              </div>
+        {/* Main Upload Card */}
+        <div className="max-w-2xl mx-auto">
+          <Card className={`
+            transition-all duration-300 shadow-xl border-2
+            ${isDragOver ? 'border-purple-400 bg-purple-50' : 'border-gray-200 bg-white'}
+            ${!isUploading ? 'hover:shadow-2xl hover:border-purple-300' : ''}
+          `}>
+            <CardHeader className="text-center pb-6 bg-gradient-to-r from-purple-50 to-teal-50 rounded-t-xl">
+              <CardTitle className="text-2xl md:text-3xl flex items-center justify-center gap-3 text-gray-800 mb-2">
+                <Upload className="h-7 w-7 text-purple-600" />
+                {t('upload.title')}
+              </CardTitle>
+              <p className="text-gray-600 text-sm md:text-base max-w-lg mx-auto leading-relaxed">
+                {t('upload.subtitle')}
+              </p>
+            </CardHeader>
+            
+            <CardContent className="p-8 space-y-6">
+              {!isUploading ? (
+                <>
+                  {/* Drag & Drop Zone */}
+                  <div 
+                    className={`
+                      relative border-2 border-dashed rounded-xl p-8 md:p-12 text-center transition-all duration-300
+                      ${isDragOver 
+                        ? 'border-purple-400 bg-purple-50' 
+                        : 'border-gray-300 bg-gray-50 hover:border-purple-300 hover:bg-purple-25'
+                      }
+                    `}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                  >
+                    <div className="space-y-4">
+                      <div className="mx-auto w-20 h-20 md:w-24 md:h-24 bg-gradient-to-br from-purple-100 to-teal-100 rounded-full flex items-center justify-center">
+                        <FileText className="h-10 w-10 md:h-12 md:w-12 text-purple-500" />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <p className="text-lg md:text-xl font-semibold text-gray-800">
+                          Drop your ZIP files here
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          or click to browse
+                        </p>
+                      </div>
 
-              <div className="space-y-4">
-                <Input
-                  type="file"
-                  accept=".zip"
-                  multiple
-                  onChange={handleFileSelect}
-                  className="cursor-pointer"
-                />
-
-                {files && files.length > 0 && (
-                  <div className="space-y-3">
-                    <div className="text-center p-3 bg-green-50 rounded-lg border border-green-200">
-                      <p className="text-sm font-medium text-green-800 mb-2">
-                        📁 {files.length} file{files.length > 1 ? 's' : ''} selected ({(totalSize / 1024 / 1024).toFixed(2)} MB total)
-                      </p>
+                      <div className="pt-4">
+                        <Input
+                          type="file"
+                          accept=".zip"
+                          multiple
+                          onChange={handleFileSelect}
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        />
+                        <Button 
+                          variant="outline" 
+                          className="bg-white hover:bg-gray-50 border-purple-200 text-purple-700 font-medium px-6 py-2"
+                        >
+                          <Upload className="h-4 w-4 mr-2" />
+                          Choose Files
+                        </Button>
+                      </div>
                     </div>
-                    
-                    <div className="max-h-40 overflow-y-auto space-y-2">
-                      {Array.from(files).map((file, index) => (
-                        <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded border text-gray-800">
-                          <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <FileText className="h-4 w-4 text-purple-500 flex-shrink-0" />
-                            <span className="text-sm truncate">{file.name}</span>
-                            <span className="text-xs text-gray-500 flex-shrink-0">
-                              ({(file.size / 1024 / 1024).toFixed(1)} MB)
-                            </span>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => removeFile(index)}
-                            className="p-1 h-6 w-6 hover:bg-red-100"
-                          >
-                            <X className="h-3 w-3 text-red-500" />
-                          </Button>
+                  </div>
+
+                  {/* Selected Files Display */}
+                  {files && files.length > 0 && (
+                    <div className="space-y-4">
+                      <div className="text-center p-4 bg-green-50 rounded-xl border border-green-200">
+                        <div className="flex items-center justify-center gap-2 mb-2">
+                          <CheckCircle2 className="h-5 w-5 text-green-600" />
+                          <p className="font-semibold text-green-800">
+                            {files.length} file{files.length > 1 ? 's' : ''} selected
+                          </p>
                         </div>
-                      ))}
+                        <p className="text-sm text-green-700">
+                          Total size: {(totalSize / 1024 / 1024).toFixed(2)} MB
+                        </p>
+                      </div>
+                      
+                      <div className="max-h-48 overflow-y-auto space-y-2 bg-gray-50 rounded-lg p-4">
+                        {Array.from(files).map((file, index) => (
+                          <div key={index} className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200 shadow-sm">
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                              <FileText className="h-5 w-5 text-purple-500 flex-shrink-0" />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-medium text-gray-800 truncate">
+                                  {file.name}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  {(file.size / 1024 / 1024).toFixed(1)} MB
+                                </p>
+                              </div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeFile(index)}
+                              className="p-2 h-8 w-8 hover:bg-red-100 text-red-500"
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Error Display */}
+                  {error && (
+                    <div className="text-center p-4 bg-red-50 rounded-xl border border-red-200">
+                      <div className="flex items-center justify-center gap-2 mb-2">
+                        <AlertCircle className="h-5 w-5 text-red-600" />
+                        <p className="font-semibold text-red-800">Upload Error</p>
+                      </div>
+                      <p className="text-sm text-red-700">{error}</p>
+                    </div>
+                  )}
+
+                  {/* Upload Button */}
+                  <Button 
+                    onClick={handleUpload}
+                    disabled={!files || files.length === 0}
+                    className="w-full bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700 text-white font-semibold py-4 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all duration-200"
+                    size="lg"
+                  >
+                    <Sparkles className="h-5 w-5 mr-2" />
+                    {t('upload.cta')}{files && files.length > 1 ? ` (${files.length} files)` : ''}
+                  </Button>
+                </>
+              ) : (
+                /* Uploading State */
+                <div className="text-center space-y-6 py-8">
+                  <div className="mx-auto w-24 h-24 bg-gradient-to-br from-purple-100 to-teal-100 rounded-full flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-4 border-purple-200 border-t-purple-600"></div>
+                  </div>
+                  
+                  <div className="space-y-4">
+                    <h3 className="text-xl font-semibold text-gray-800">
+                      {t('upload.analyzing')}
+                    </h3>
+                    <Progress value={uploadProgress} className="w-full h-3 bg-gray-200" />
+                    <p className="text-sm text-gray-700 font-medium">{uploadProgress}% complete</p>
+                  </div>
+                  
+                  <div className="text-sm text-gray-600 space-y-2 max-w-sm mx-auto">
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="w-2 h-2 bg-purple-500 rounded-full animate-pulse"></div>
+                      <span>🔍 Parsing messages...</span>
+                    </div>
+                    {files && files.length > 1 && (
+                      <div className="flex items-center justify-center gap-2">
+                        <div className="w-2 h-2 bg-teal-500 rounded-full animate-pulse"></div>
+                        <span>🔗 Merging chat data...</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                      <span>📊 Analyzing patterns...</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                      <span>🎉 Generating insights...</span>
                     </div>
                   </div>
-                )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
-                {error && (
-                  <div className="text-center p-4 bg-red-50 rounded-lg border border-red-200">
-                    <p className="text-sm font-medium text-red-800">❌ {error}</p>
-                  </div>
-                )}
-
-                <Button 
-                  onClick={handleUpload}
-                  disabled={!files || files.length === 0 || isUploading}
-                  className="w-full bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700"
-                  size="lg"
-                >
-                  {isUploading ? 'Analyzing Your Chat...' : `Start Analysis 🚀${files && files.length > 1 ? ` (${files.length} files)` : ''}`}
-                </Button>
-              </div>
-            </>
-          ) : (
-            <div className="text-center space-y-6">
-              <div className="mx-auto w-32 h-32 bg-purple-50 rounded-full flex items-center justify-center">
-                <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-200 border-t-purple-600"></div>
-              </div>
-              
-              <div>
-                <p className="text-lg font-medium mb-4 text-gray-800">
-                  Analyzing your chat{files && files.length > 1 ? 's' : ''}...
-                </p>
-                <Progress value={uploadProgress} className="w-full" />
-                <p className="text-sm text-gray-700 mt-2">{uploadProgress}% complete</p>
-              </div>
-              
-              <div className="text-sm text-gray-700 space-y-1">
-                <p>🔍 Parsing messages...</p>
-                {files && files.length > 1 && <p>🔗 Merging chat data...</p>}
-                <p>📊 Analyzing patterns...</p>
-                <p>🎉 Generating insights...</p>
-              </div>
-            </div>
-          )}
-
-          <div className="border-t pt-4">
-            <h3 className="font-medium mb-2 text-gray-800">How to export your WhatsApp chat:</h3>
-            <ol className="text-sm text-gray-700 space-y-1 list-decimal list-inside">
-              <li>Open WhatsApp and go to the chat you want to analyze</li>
-              <li>Tap the chat name at the top → Export Chat</li>
-              <li>Choose "Without Media" and save as ZIP file</li>
-              <li>Upload the ZIP file(s) here</li>
-              <li>For multiple chats from the same person, upload all ZIP files together</li>
-            </ol>
-          </div>
-        </CardContent>
-      </Card>
+          {/* How-to Guide */}
+          <Card className="mt-8 bg-white shadow-lg border border-gray-200">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-purple-600" />
+                {t('upload.howto.title')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ol className="space-y-3 text-sm text-gray-700">
+                <li className="flex items-start gap-3">
+                  <span className="flex-shrink-0 w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                  <span>{t('upload.howto.step1')}</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="flex-shrink-0 w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                  <span>{t('upload.howto.step2')}</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="flex-shrink-0 w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                  <span>{t('upload.howto.step3')}</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="flex-shrink-0 w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+                  <span>{t('upload.howto.step4')}</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="flex-shrink-0 w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-xs font-bold">5</span>
+                  <span>{t('upload.howto.step5')}</span>
+                </li>
+              </ol>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

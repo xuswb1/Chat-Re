@@ -13,6 +13,8 @@ import { AdvancedAnalysis } from '@/components/results/AdvancedAnalysis';
 import { CompactAnalysis } from '@/components/results/CompactAnalysis';
 import { ViewToggle } from '@/components/results/ViewToggle';
 import { PDFExport } from '@/components/results/PDFExport';
+import { LanguageToggle } from '@/components/LanguageToggle';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface ChatAnalysis {
   sessionId: string;
@@ -50,6 +52,7 @@ interface ChatAnalysis {
 
 export function ResultsPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
+  const { t } = useLanguage();
   const [analysis, setAnalysis] = React.useState<ChatAnalysis | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -105,11 +108,22 @@ export function ResultsPage() {
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-200 border-t-purple-600 mx-auto mb-6"></div>
-          <h2 className="text-2xl font-bold mb-2 text-gray-800">Analyzing Your Chat...</h2>
-          <p className="text-lg text-gray-600">Creating your personalized analysis ✨</p>
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-teal-50">
+        <div className="container mx-auto px-4 py-8 max-w-4xl">
+          {/* Header with Language Toggle */}
+          <div className="flex items-center justify-between mb-8">
+            <Link to="/" className="inline-flex items-center text-purple-600 hover:text-purple-800 transition-colors">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              <span className="font-medium">{t('nav.home')}</span>
+            </Link>
+            <LanguageToggle />
+          </div>
+
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-200 border-t-purple-600 mx-auto mb-6"></div>
+            <h2 className="text-2xl font-bold mb-2 text-gray-800">{t('results.analyzing')}</h2>
+            <p className="text-lg text-gray-600">{t('results.subtitle')}</p>
+          </div>
         </div>
       </div>
     );
@@ -117,17 +131,28 @@ export function ResultsPage() {
 
   if (error || !analysis) {
     return (
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
-        <Card className="text-center p-8 bg-white shadow-xl">
-          <div className="text-6xl mb-4">😅</div>
-          <h2 className="text-2xl font-bold mb-4 text-gray-800">Oops! Something went wrong</h2>
-          <p className="text-gray-700 mb-6 text-lg">{error || 'Analysis not found'}</p>
-          <Link to="/upload">
-            <Button className="bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700 px-8 py-3 text-lg">
-              Try Another Chat
-            </Button>
-          </Link>
-        </Card>
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-teal-50">
+        <div className="container mx-auto px-4 py-8 max-w-4xl">
+          {/* Header with Language Toggle */}
+          <div className="flex items-center justify-between mb-8">
+            <Link to="/" className="inline-flex items-center text-purple-600 hover:text-purple-800 transition-colors">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              <span className="font-medium">{t('nav.home')}</span>
+            </Link>
+            <LanguageToggle />
+          </div>
+
+          <Card className="text-center p-8 bg-white shadow-xl">
+            <div className="text-6xl mb-4">😅</div>
+            <h2 className="text-2xl font-bold mb-4 text-gray-800">{t('results.error')}</h2>
+            <p className="text-gray-700 mb-6 text-lg">{error || t('results.error.notfound')}</p>
+            <Link to="/upload">
+              <Button className="bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700 px-8 py-3 text-lg">
+                {t('results.try.another')}
+              </Button>
+            </Link>
+          </Card>
+        </div>
       </div>
     );
   }
@@ -144,10 +169,11 @@ export function ResultsPage() {
           <div className="flex items-center justify-between mb-8">
             <Link to="/" className="inline-flex items-center text-purple-600 hover:text-purple-800 transition-colors">
               <ArrowLeft className="h-4 w-4 mr-2" />
-              <span className="font-medium">Back to Home</span>
+              <span className="font-medium">{t('nav.home')}</span>
             </Link>
             
-            <div className="flex gap-3">
+            <div className="flex items-center gap-3">
+              <LanguageToggle />
               <PDFExport 
                 elementId="chat-analysis-content" 
                 filename={`chat-analysis-${analysis.sessionId}`}
@@ -160,7 +186,7 @@ export function ResultsPage() {
                 className="bg-white hover:bg-gray-50 border-gray-300 text-gray-700 shadow-sm"
               >
                 <Share2 className="h-4 w-4 mr-2" />
-                Share
+                {t('nav.share')}
               </Button>
             </div>
           </div>
@@ -170,7 +196,7 @@ export function ResultsPage() {
             <div className="inline-flex items-center gap-3 mb-4">
               <div className="w-3 h-3 bg-purple-500 rounded-full animate-pulse"></div>
               <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-purple-600 via-blue-600 to-teal-600 bg-clip-text text-transparent">
-                Your Chat Analysis
+                {t('results.title')}
               </h1>
               <div className="w-3 h-3 bg-teal-500 rounded-full animate-pulse"></div>
             </div>
@@ -189,7 +215,7 @@ export function ResultsPage() {
               <div className="flex items-center justify-center gap-4 mt-3 text-sm text-gray-600">
                 <span className="flex items-center gap-1">
                   <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                  Analysis Complete
+                  {t('results.complete')}
                 </span>
                 <span>•</span>
                 <span>{new Date(analysis.createdAt).toLocaleDateString()}</span>
@@ -207,14 +233,14 @@ export function ResultsPage() {
           <div className="text-center mt-16 p-8 bg-white border border-purple-200 rounded-2xl shadow-xl">
             <div className="text-4xl mb-4">🎉</div>
             <h3 className="text-2xl md:text-3xl font-bold mb-4 text-gray-800">
-              Ready for another Chat Analysis?
+              {t('results.ready.title')}
             </h3>
             <p className="text-gray-600 mb-6 text-lg">
-              Discover the insights hidden in your other conversations
+              {t('results.ready.subtitle')}
             </p>
             <Link to="/upload">
               <Button className="bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700 px-8 py-4 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all duration-200">
-                Upload Another Chat
+                {t('results.upload.another')}
               </Button>
             </Link>
           </div>
@@ -231,10 +257,11 @@ export function ResultsPage() {
         <div className="flex items-center justify-between mb-8">
           <Link to="/" className="inline-flex items-center text-purple-600 hover:text-purple-800 transition-colors">
             <ArrowLeft className="h-4 w-4 mr-2" />
-            <span className="font-medium">Back to Home</span>
+            <span className="font-medium">{t('nav.home')}</span>
           </Link>
           
-          <div className="flex gap-3">
+          <div className="flex items-center gap-3">
+            <LanguageToggle />
             <PDFExport 
               elementId="chat-analysis-content" 
               filename={`chat-analysis-${analysis.sessionId}`}
@@ -247,7 +274,7 @@ export function ResultsPage() {
               className="bg-white hover:bg-gray-50 border-gray-300 text-gray-700 shadow-sm"
             >
               <Share2 className="h-4 w-4 mr-2" />
-              Share
+              {t('nav.share')}
             </Button>
           </div>
         </div>
@@ -257,7 +284,7 @@ export function ResultsPage() {
           <div className="inline-flex items-center gap-3 mb-4">
             <div className="w-3 h-3 bg-purple-500 rounded-full animate-pulse"></div>
             <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-purple-600 via-blue-600 to-teal-600 bg-clip-text text-transparent">
-              Your Chat Analysis
+              {t('results.title')}
             </h1>
             <div className="w-3 h-3 bg-teal-500 rounded-full animate-pulse"></div>
           </div>
@@ -276,7 +303,7 @@ export function ResultsPage() {
             <div className="flex items-center justify-center gap-4 mt-3 text-sm text-gray-600">
               <span className="flex items-center gap-1">
                 <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                Analysis Complete
+                {t('results.complete')}
               </span>
               <span>•</span>
               <span>{new Date(analysis.createdAt).toLocaleDateString()}</span>
@@ -317,14 +344,14 @@ export function ResultsPage() {
         <div className="text-center mt-16 p-8 bg-white border border-purple-200 rounded-2xl shadow-xl">
           <div className="text-4xl mb-4">🎉</div>
           <h3 className="text-2xl md:text-3xl font-bold mb-4 text-gray-800">
-            Ready for another Chat Analysis?
+            {t('results.ready.title')}
           </h3>
           <p className="text-gray-600 mb-6 text-lg">
-            Discover the insights hidden in your other conversations
+            {t('results.ready.subtitle')}
           </p>
           <Link to="/upload">
             <Button className="bg-gradient-to-r from-purple-600 to-teal-600 hover:from-purple-700 hover:to-teal-700 px-8 py-4 text-lg rounded-xl shadow-lg hover:shadow-xl transition-all duration-200">
-              Upload Another Chat
+              {t('results.upload.another')}
             </Button>
           </Link>
         </div>

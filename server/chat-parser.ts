@@ -88,11 +88,8 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
     // Format with AM/PM: DD/MM/YYYY, HH:MM AM/PM - Name: Message
     /^(\d{1,2}\/\d{1,2}\/\d{2,4}),?\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*([AP]M)\s*-\s*([^:]+?):\s*(.+)$/,
     
-    // US format: MM/DD/YYYY, HH:MM - Name: Message
-    /^(\d{1,2}\/\d{1,2}\/\d{2,4}),?\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*-\s*([^:]+?):\s*(.+)$/,
-    
-    // Bracketed format: [DD/MM/YYYY, HH:MM:SS] Name: Message
-    /^\[(\d{1,2}\/\d{1,2}\/\d{2,4}),?\s*(\d{1,2}:\d{2}:\d{2})\]\s*([^:]+?):\s*(.+)$/,
+    // Bracketed iOS format: [DD/MM/YYYY, HH:MM:SS AM/PM] Name: Message
+    /^\[(\d{1,2}\/\d{1,2}\/\d{2,4}),?\s*(\d{1,2}:\d{2}:\d{2})\s*([AP]M)?\]\s*([^:]+?):\s*(.+)$/,
     
     // German format: DD.MM.YY, HH:MM - Name: Message
     /^(\d{1,2}\.\d{1,2}\.\d{2,4}),?\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*-\s*([^:]+?):\s*(.+)$/,
@@ -104,17 +101,30 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
     /^(\d{4}-\d{1,2}-\d{1,2})\s+(\d{1,2}:\d{2}:\d{2})\s*-\s*([^:]+?):\s*(.+)$/,
     
     // WhatsApp Business format: DD/MM/YYYY at HH:MM - Name: Message
-    /^(\d{1,2}\/\d{1,2}\/\d{2,4})\s+at\s+(\d{1,2}:\d{2}(?::\d{2})?)\s*-\s*([^:]+?):\s*(.+)$/,
-    
-    // Alternative format with comma: DD/MM/YYYY, HH:MM:SS - Name: Message  
-    /^(\d{1,2}\/\d{1,2}\/\d{2,4}),\s*(\d{1,2}:\d{2}:\d{2})\s*-\s*([^:]+?):\s*(.+)$/
+    /^(\d{1,2}\/\d{1,2}\/\d{2,4})\s+at\s+(\d{1,2}:\d{2}(?::\d{2})?)\s*-\s*([^:]+?):\s*(.+)$/
   ];
   
-  // Enhanced media detection patterns for different languages with exact matching
+  // Comprehensive multilingual media detection patterns
   const mediaPatterns = {
-    // German patterns (exact matches)
+    // English patterns
+    '<media omitted>': 'other',
+    'image omitted': 'images',
+    'video omitted': 'videos',
+    'audio omitted': 'audio',
+    'document omitted': 'documents',
+    'sticker omitted': 'stickers',
+    'gif omitted': 'gifs',
+    'location omitted': 'locations',
+    'contact omitted': 'contacts',
+    'voice message omitted': 'audio',
+    'photo omitted': 'images',
+    'attachment omitted': 'other',
+    'file omitted': 'documents',
+    'picture omitted': 'images',
+    
+    // German patterns
     'bild weggelassen': 'images',
-    'video weggelassen': 'videos', 
+    'video weggelassen': 'videos',
     'audio weggelassen': 'audio',
     'dokument weggelassen': 'documents',
     'sticker weggelassen': 'stickers',
@@ -126,65 +136,214 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
     'sprachnachricht weggelassen': 'audio',
     'anhang weggelassen': 'other',
     'medien weggelassen': 'other',
+    'datei weggelassen': 'documents',
     
-    // English patterns (exact matches)
-    '<media omitted>': 'other',
-    'image omitted': 'images',
-    'video omitted': 'videos',
-    'audio omitted': 'audio', 
-    'document omitted': 'documents',
-    'sticker omitted': 'stickers',
-    'gif omitted': 'gifs',
-    'location omitted': 'locations',
-    'contact omitted': 'contacts',
-    'voice message omitted': 'audio',
-    'photo omitted': 'images',
-    'attachment omitted': 'other'
+    // Spanish patterns
+    'archivo multimedia omitido': 'other',
+    'foto omitida': 'images',
+    'video omitido': 'videos',
+    'audio omitido': 'audio',
+    'documento omitido': 'documents',
+    'sticker omitido': 'stickers',
+    'gif omitido': 'gifs',
+    'ubicación omitida': 'locations',
+    'contacto omitido': 'contacts',
+    'mensaje de voz omitido': 'audio',
+    'imagen omitida': 'images',
+    'archivo omitido': 'documents',
+    
+    // Portuguese patterns
+    'mídia omitida': 'other',
+    'foto omitida': 'images',
+    'vídeo omitido': 'videos',
+    'áudio omitido': 'audio',
+    'documento omitido': 'documents',
+    'figurinha omitida': 'stickers',
+    'gif omitido': 'gifs',
+    'localização omitida': 'locations',
+    'contato omitido': 'contacts',
+    'mensagem de voz omitida': 'audio',
+    'imagem omitida': 'images',
+    
+    // French patterns
+    'média omis': 'other',
+    'média omise': 'other',
+    'photo omise': 'images',
+    'vidéo omise': 'videos',
+    'audio omis': 'audio',
+    'document omis': 'documents',
+    'autocollant omis': 'stickers',
+    'gif omis': 'gifs',
+    'position omise': 'locations',
+    'contact omis': 'contacts',
+    'message vocal omis': 'audio',
+    'image omise': 'images',
+    
+    // Italian patterns
+    'media omessi': 'other',
+    'foto omessa': 'images',
+    'video omesso': 'videos',
+    'audio omesso': 'audio',
+    'documento omesso': 'documents',
+    'sticker omesso': 'stickers',
+    'gif omessa': 'gifs',
+    'posizione omessa': 'locations',
+    'contatto omesso': 'contacts',
+    'messaggio vocale omesso': 'audio',
+    'immagine omessa': 'images',
+    
+    // Dutch patterns
+    'media weggelaten': 'other',
+    'foto weggelaten': 'images',
+    'video weggelaten': 'videos',
+    'audio weggelaten': 'audio',
+    'document weggelaten': 'documents',
+    'sticker weggelaten': 'stickers',
+    'gif weggelaten': 'gifs',
+    'locatie weggelaten': 'locations',
+    'contact weggelaten': 'contacts',
+    'spraakbericht weggelaten': 'audio',
+    'afbeelding weggelaten': 'images',
+    
+    // Turkish patterns
+    'medya atlandı': 'other',
+    'medya çıkarıldı': 'other',
+    'fotoğraf atlandı': 'images',
+    'video atlandı': 'videos',
+    'ses atlandı': 'audio',
+    'belge atlandı': 'documents',
+    'çıkartma atlandı': 'stickers',
+    'gif atlandı': 'gifs',
+    'konum atlandı': 'locations',
+    'kişi atlandı': 'contacts',
+    'sesli mesaj atlandı': 'audio',
+    'resim atlandı': 'images',
+    
+    // Polish patterns
+    'multimedia pominięte': 'other',
+    'zdjęcie pominięte': 'images',
+    'wideo pominięte': 'videos',
+    'audio pominięte': 'audio',
+    'dokument pominięty': 'documents',
+    'naklejka pominięta': 'stickers',
+    'gif pominięty': 'gifs',
+    'lokalizacja pominięta': 'locations',
+    'kontakt pominięty': 'contacts',
+    'wiadomość głosowa pominięta': 'audio',
+    'obraz pominięty': 'images'
   };
-  
-  // Enhanced system message detection patterns
+
+  // Enhanced system message detection patterns (multilingual)
   const systemMessagePatterns = [
     // English system messages
-    /message deleted/i,
-    /messages and calls are end-to-end encrypted/i,
-    /you deleted this message/i,
+    /messages? (and calls )?are end-to-end encrypted/i,
+    /(you )?deleted this message/i,
     /this message was deleted/i,
     /security code changed/i,
-    /missed voice call/i,
-    /missed video call/i,
+    /missed (voice|video) call/i,
     /created group/i,
-    /changed the subject/i,
-    /\b(left|added|removed)\b/i,
+    /changed the (subject|group name)/i,
+    /\b(left|added|removed)\b.*group/i,
     /waiting for this message/i,
-    /changed this group's icon/i,
-    /changed to/i,
-    /you're now an admin/i,
+    /changed this group'?s? (icon|picture)/i,
+    /changed (group )?description/i,
+    /you'?re now an admin/i,
+    /now an admin/i,
+    /group invite/i,
+    /backup completed/i,
+    /started a call/i,
+    /call ended/i,
+    /call declined/i,
+    /joined using this group'?s? invite link/i,
+    /(you )?created this group/i,
     
-    // German system messages  
-    /nachricht gelöscht/i,
-    /nachrichten und anrufe sind mit einer ende-zu-ende-verschlüsselung geschützt/i,
-    /diese nachricht wurde gelöscht/i,
+    // German system messages
+    /nachrichten( und anrufe)? sind mit einer ende-zu-ende-verschlüsselung geschützt/i,
+    /(diese )?nachricht (wurde )?gelöscht/i,
     /sicherheitsnummer hat sich geändert/i,
-    /verpasster sprachanruf/i,
-    /verpasster videoanruf/i,
+    /verpasster (sprach|video)anruf/i,
     /gruppe erstellt/i,
     /hat den betreff geändert/i,
-    /hat die gruppe verlassen/i,
-    /wurde hinzugefügt/i,
-    /wurde entfernt/i,
+    /hat (die )?gruppe verlassen/i,
+    /wurde (zur gruppe )?hinzugefügt/i,
+    /wurde (aus der gruppe )?entfernt/i,
     /warten auf diese nachricht/i,
     /hat das gruppenbild geändert/i,
+    /gruppenbeschreibung geändert/i,
     /du bist jetzt administrator/i,
+    /ist jetzt administrator/i,
+    /gruppeneinladung/i,
+    /backup abgeschlossen/i,
+    /anruf gestartet/i,
+    /anruf beendet/i,
+    /anruf abgelehnt/i,
+    /ist über gruppeneinladungslink beigetreten/i,
+    /(du hast )?diese gruppe erstellt/i,
     
-    // Media omitted messages (exact patterns)
-    /^(bild|video|audio|dokument|sticker|gif|standort|kontakt|foto|audiodatei|sprachnachricht|anhang|medien) weggelassen$/i,
-    /^(image|video|audio|document|sticker|gif|location|contact|voice message|photo|attachment) omitted$/i,
-    /^<media omitted>$/i
+    // Spanish system messages
+    /los mensajes( y las llamadas)? están cifrados de extremo a extremo/i,
+    /(este )?mensaje (fue )?eliminado/i,
+    /código de seguridad cambió/i,
+    /llamada (de voz|de video) perdida/i,
+    /grupo creado/i,
+    /cambió el asunto/i,
+    /(abandonó|se unió al|fue agregado al|fue eliminado del) grupo/i,
+    /esperando este mensaje/i,
+    /cambió la foto del grupo/i,
+    /ahora eres administrador/i,
+    /invitación al grupo/i,
+    /copia de seguridad completada/i,
+    
+    // Portuguese system messages
+    /mensagens( e chamadas)? são criptografadas de ponta a ponta/i,
+    /(esta )?mensagem (foi )?apagada/i,
+    /código de segurança mudou/i,
+    /chamada (de voz|de vídeo) perdida/i,
+    /grupo criado/i,
+    /mudou o assunto/i,
+    /(saiu do|entrou no|foi adicionado ao|foi removido do) grupo/i,
+    /aguardando esta mensagem/i,
+    /mudou a foto do grupo/i,
+    /agora é administrador/i,
+    /convite do grupo/i,
+    /backup concluído/i,
+    
+    // French system messages
+    /les messages( et les appels)? sont chiffrés de bout en bout/i,
+    /ce message a été supprimé/i,
+    /code de sécurité modifié/i,
+    /appel (vocal|vidéo) manqué/i,
+    /groupe créé/i,
+    /a modifié le sujet/i,
+    /a (quitté|rejoint|été ajouté au|été retiré du) groupe/i,
+    /en attente de ce message/i,
+    /a modifié la photo du groupe/i,
+    /vous êtes maintenant administrateur/i,
+    /invitation au groupe/i,
+    /sauvegarde terminée/i,
+    
+    // Italian system messages
+    /i messaggi( e le chiamate)? sono crittografati end-to-end/i,
+    /(questo )?messaggio (è stato )?eliminato/i,
+    /codice di sicurezza cambiato/i,
+    /chiamata (vocale|video) persa/i,
+    /gruppo creato/i,
+    /ha cambiato l'oggetto/i,
+    /ha (lasciato|è entrato nel|è stato aggiunto al|è stato rimosso dal) gruppo/i,
+    /in attesa di questo messaggio/i,
+    /ha cambiato la foto del gruppo/i,
+    /ora sei amministratore/i,
+    /invito al gruppo/i,
+    /backup completato/i,
+    
+    // Exact media placeholder patterns
+    new RegExp(`^(${Object.keys(mediaPatterns).join('|').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})$`, 'i')
   ];
   
   let parsedLines = 0;
   let currentMessage: Message | null = null;
   let systemMessagesFiltered = 0;
+  let mediaMessagesFiltered = 0;
   
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
@@ -200,7 +359,14 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
           let date, time, sender, content, ampm = '';
           
           // Handle different match group configurations
-          if (pattern.toString().includes('[AP]M')) {
+          if (pattern.toString().includes('\\[')) {
+            // Bracketed format [date, time AM/PM] name: content
+            if (match.length === 6) {
+              [, date, time, ampm, sender, content] = match;
+            } else if (match.length === 5) {
+              [, date, time, sender, content] = match;
+            }
+          } else if (pattern.toString().includes('[AP]M')) {
             // Pattern with AM/PM as separate group
             [, date, time, ampm, sender, content] = match;
           } else if (match.length === 5) {
@@ -216,6 +382,24 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
           const timestamp = parseDateTime(date, time, ampm);
           
           if (timestamp && !isNaN(timestamp.getTime()) && sender && content) {
+            const trimmedContent = content.trim().toLowerCase();
+            
+            // Check if this is a media placeholder message first
+            let isMediaMessage = false;
+            for (const [pattern, mediaType] of Object.entries(mediaPatterns)) {
+              if (trimmedContent === pattern.toLowerCase()) {
+                mediaStats[mediaType as keyof MediaStats]++;
+                mediaMessagesFiltered++;
+                isMediaMessage = true;
+                matchFound = true;
+                break;
+              }
+            }
+            
+            if (isMediaMessage) {
+              break; // Skip this message, don't add to messages array
+            }
+            
             // Check if this is a system message
             const isSystemMessage = systemMessagePatterns.some(pattern => 
               pattern.test(content)
@@ -223,14 +407,6 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
             
             if (isSystemMessage) {
               systemMessagesFiltered++;
-              // Check if it's a media message for stats
-              const lowerContent = content.toLowerCase();
-              for (const [pattern, mediaType] of Object.entries(mediaPatterns)) {
-                if (lowerContent === pattern.toLowerCase()) {
-                  mediaStats[mediaType as keyof MediaStats]++;
-                  break;
-                }
-              }
               matchFound = true;
               break; // Skip this message, don't add to messages array
             }
@@ -240,7 +416,7 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
               messages.push(currentMessage);
             }
             
-            // Create new message
+            // Create new message (only for real user messages)
             currentMessage = {
               timestamp,
               sender: sender.trim(),
@@ -276,7 +452,7 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
   }
   
   console.log(`Successfully parsed ${messages.length} user messages from ${parsedLines} matched lines out of ${lines.length} total lines`);
-  console.log(`Filtered out ${systemMessagesFiltered} system messages`);
+  console.log(`Filtered out ${systemMessagesFiltered} system messages and ${mediaMessagesFiltered} media placeholders`);
   console.log('Media statistics:', mediaStats);
   
   if (messages.length === 0) {
@@ -354,7 +530,7 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
     
     // Enhanced word analysis
     const words = message.content.toLowerCase()
-      .replace(/[^\w\säöüß]/g, ' ') // Keep German characters
+      .replace(/[^\w\säöüßñáéíóúàèìòùâêîôûäëïöüç]/g, ' ') // Keep various language characters
       .split(/\s+/)
       .filter(word => word.length > 2 && !isStopWord(word));
     
@@ -697,65 +873,54 @@ async function generateComprehensiveAIAnalysis(data: any, isGerman: boolean): Pr
   const targetLanguage = isGerman ? 'German' : 'English';
   
   const prompt = `
-📝 WhatsApp Chat Analysis – ${targetLanguage === 'German' ? 'Persönlichkeits- und Vergleichsanalyse' : 'Personality & Comparison Analysis'}
+Analyze this WhatsApp chat focusing on personality comparisons and individual communication styles.
+
+IMPORTANT INSTRUCTIONS:
+- You MUST respond in ${targetLanguage} language
+- Focus on personality differences between chat participants
+- Create personality profiles and compare them with each other
+- Use ${targetLanguage === 'German' ? 'natural German language with occasional subtle irony' : 'natural English with occasional subtle humor'}
+- Focus on "Who is how?" and "How do the people differ?"
 
 ${targetLanguage === 'German' ? `
-Analysiere diesen WhatsApp-Chat mit Fokus auf Persönlichkeitsvergleiche und individuelle Kommunikationsstile:
-
-🔹 Konzentriere dich auf die Unterschiede zwischen den Chat-Teilnehmern
-🔹 Erstelle Persönlichkeitsprofile und Vergleiche sie miteinander
-🔹 Vollständige Analyse auf einmal, ohne Rückfragen
-🔹 Alle Analysen sollten in deutscher Sprache verfasst werden
-🔹 Tonfall: analytisch, aber mit subtiler Ironie oder Humor wo angebracht
-🔹 Fokus auf "Wer ist wie?" und "Wie unterscheiden sich die Personen?"
-
-📊 Struktur der Persönlichkeitsanalyse:
-1. Gesamtaktivität & Dominanz-Hierarchie
-2. Antwortverhalten & Reaktionstypen 
-3. Sprachliche Eigenarten & Wortschatz-Vergleiche
+STRUKTUR DER PERSÖNLICHKEITSANALYSE:
+1. Gesamtaktivität & Dominanz-Hierarchie zwischen den Teilnehmern
+2. Antwortverhalten & Reaktionstypen im Vergleich
+3. Sprachliche Eigenarten & Wortschatz-Unterschiede
 4. Emoji-Persönlichkeiten & Ausdrucksstile
-5. Zeitliche Gewohnheiten im Vergleich
+5. Zeitliche Gewohnheiten im direkten Vergleich
 6. Rollen in der Gruppendynamik
-7. Mediennutzung & Vorlieben
-8. Verhaltensmuster & Besonderheiten
-9. Persönlichkeits-Rankings
-10. Charakterzusammenfassung pro Person
+7. Mediennutzung & individuelle Vorlieben
+8. Charakteristische Verhaltensmuster
+
+WICHTIG: Alle Analysen sollten konkret auf die Persönlichkeitsunterschiede eingehen und nicht nur allgemeine Statistiken wiedergeben. Verwende natürliche deutsche Sprache.
 ` : `
-Analyze this WhatsApp chat with focus on personality comparisons and individual communication styles:
-
-🔹 Focus on the differences between chat participants
-🔹 Create personality profiles and compare them with each other  
-🔹 Complete analysis at once, without follow-up questions
-🔹 All analyses should be written in English
-🔹 Tone: analytical, but with subtle irony or humor where appropriate
-🔹 Focus on "Who is how?" and "How do the people differ?"
-
-📊 Personality Analysis Structure:
-1. Overall Activity & Dominance Hierarchy
-2. Response Behavior & Reaction Types
-3. Linguistic Characteristics & Vocabulary Comparisons
+PERSONALITY ANALYSIS STRUCTURE:
+1. Overall Activity & Dominance Hierarchy between participants
+2. Response Behavior & Reaction Types comparison
+3. Linguistic Characteristics & Vocabulary differences
 4. Emoji Personalities & Expression Styles
-5. Temporal Habits Comparison
+5. Temporal Habits direct comparison
 6. Roles in Group Dynamics
-7. Media Usage & Preferences
-8. Behavioral Patterns & Peculiarities
-9. Personality Rankings
-10. Character Summary per Person
+7. Media Usage & individual preferences
+8. Characteristic Behavioral Patterns
+
+IMPORTANT: Each analysis should specifically address personality differences and not just repeat general statistics. Use natural English language.
 `}
 
 Return ONLY a valid JSON object with this exact structure:
 
 {
   "language": "${data.language}",
-  "activityAnalysis": "${targetLanguage === 'German' ? 'Vergleiche der Nachrichtenaktivität zwischen den Teilnehmern, Dominanz-Hierarchien und Kommunikationsverhalten...' : 'Comparison of message activity between participants, dominance hierarchies and communication behavior...'}",
-  "responseAnalysis": "${targetLanguage === 'German' ? 'Analyse der verschiedenen Antworttypen: Wer antwortet schnell vs. bedächtig, Reaktionsmuster im Vergleich...' : 'Analysis of different response types: Who responds quickly vs. thoughtfully, reaction pattern comparisons...'}",
-  "languageAnalysis": "${targetLanguage === 'German' ? 'Sprachliche Persönlichkeitsprofile: Wortschatz, Stil, Komplexität - wie drückt sich jede Person anders aus...' : 'Linguistic personality profiles: vocabulary, style, complexity - how does each person express themselves differently...'}",
-  "emojiAnalysis": "${targetLanguage === 'German' ? 'Emoji-Persönlichkeiten im Vergleich: Wer nutzt welche Emoticons und was sagt das über sie aus...' : 'Emoji personalities in comparison: Who uses which emoticons and what does that say about them...'}",
-  "timeAnalysis": "${targetLanguage === 'German' ? 'Zeitliche Gewohnheiten und Aktivitätsmuster der einzelnen Personen im direkten Vergleich...' : 'Temporal habits and activity patterns of individuals in direct comparison...'}",
-  "dynamicsAnalysis": "${targetLanguage === 'German' ? 'Rollendynamiken: Wer führt Gespräche, wer folgt, wer moderiert - Persönlichkeitsrollen im Detail...' : 'Role dynamics: Who leads conversations, who follows, who moderates - personality roles in detail...'}",
-  "mediaAnalysis": "${targetLanguage === 'German' ? 'Mediennutzung als Persönlichkeitsindikator: Unterschiede in der Nutzung von Bildern, Audio, etc...' : 'Media usage as personality indicator: differences in use of images, audio, etc...'}",
-  "redFlags": ["${targetLanguage === 'German' ? 'Auffällige Kommunikationsmuster oder Besonderheiten zwischen den Personen' : 'Notable communication patterns or peculiarities between people'}"],
-  "standoutMoments": ["${targetLanguage === 'German' ? 'Bemerkenswerte Persönlichkeitsunterschiede und charakteristische Eigenarten' : 'Remarkable personality differences and characteristic traits'}"],
+  "activityAnalysis": "Detailed personality-focused activity comparison in ${targetLanguage}...",
+  "responseAnalysis": "Detailed response behavior personality analysis in ${targetLanguage}...",
+  "languageAnalysis": "Linguistic personality profiles comparison in ${targetLanguage}...",
+  "emojiAnalysis": "Emoji personalities comparison in ${targetLanguage}...",
+  "timeAnalysis": "Temporal habits personality patterns in ${targetLanguage}...",
+  "dynamicsAnalysis": "Role dynamics and personality roles in ${targetLanguage}...",
+  "mediaAnalysis": "Media usage as personality indicator in ${targetLanguage}...",
+  "redFlags": ["Notable patterns in ${targetLanguage}"],
+  "standoutMoments": ["Personality highlights in ${targetLanguage}"],
   "rankings": {
     "topWords": [{"word": "example", "count": 123}],
     "topEmojis": [{"emoji": "😂", "count": 456}],
@@ -779,17 +944,9 @@ Chat Statistics:
 Sample Messages (for personality pattern recognition):
 ${data.sampleMessages.slice(0, 20).join('\n')}
 
-${targetLanguage === 'German' ? `
-Erstelle eine fesselnde, persönlichkeitsfokussierte Analyse, die jeden Teilnehmer als individuelle Person mit eigenen Kommunikationseigenarten darstellt. Konzentriere dich auf die Unterschiede und Vergleiche zwischen den Personen. Nutze natürliche deutsche Sprache mit gelegentlicher subtiler Ironie.
+Create an engaging, personality-focused analysis that portrays each participant as an individual person with their own communication characteristics. Make each analysis section substantial (4-6 sentences), personality-focused, and comparative. Highlight what makes each person unique in their communication style.
 
-WICHTIG: Jede Analysekategorie sollte konkret auf die Persönlichkeitsunterschiede eingehen und nicht nur allgemeine Statistiken wiedergeben.
-` : `
-Create an engaging, personality-focused analysis that portrays each participant as an individual person with their own communication characteristics. Focus on the differences and comparisons between people. Use natural language with occasional subtle humor.
-
-IMPORTANT: Each analysis category should specifically address personality differences and not just repeat general statistics.
-`}
-
-Make each analysis section substantial (4-6 sentences), personality-focused, and comparative. Highlight what makes each person unique in their communication style.
+CRITICAL: Respond ONLY in ${targetLanguage} language as specified!
 `;
 
   const completion = await openai!.chat.completions.create({
@@ -797,7 +954,7 @@ Make each analysis section substantial (4-6 sentences), personality-focused, and
     messages: [
       {
         role: "system", 
-        content: `You are an expert WhatsApp personality analyst who creates comprehensive, entertaining personality comparisons between chat participants. You understand both German and English communication styles deeply and focus on individual differences. Always respond ONLY with valid JSON - no additional text or formatting.`
+        content: `You are an expert WhatsApp personality analyst who creates comprehensive, entertaining personality comparisons between chat participants. You understand both German and English communication styles deeply and focus on individual differences. You MUST respond in the language requested by the user (${targetLanguage}). Always respond ONLY with valid JSON - no additional text or formatting.`
       },
       { role: "user", content: prompt }
     ],
@@ -844,38 +1001,40 @@ function generateBasicAnalysis(data: any, isGerman: boolean): any {
   if (isGerman) {
     return {
       language: data.language,
-      activityAnalysis: `${topParticipant[0]} dominiert diese Unterhaltung mit ${topPercentage}% aller Nachrichten und zeigt eine sehr aktive Kommunikationshaltung. Im Vergleich zu den anderen ${data.participants - 1} Teilnehmern ist dies ein klares Zeichen für eine dominante Persönlichkeit in der digitalen Kommunikation. Die Nachrichtenverteilung zeigt deutlich unterschiedliche Kommunikationstypen: während ${topParticipant[0]} den Chat regelrecht anführt, nehmen andere eine zurückhaltendere, beobachtende Rolle ein. Diese Hierarchie spiegelt oft reale Persönlichkeitsunterschiede wider.`,
-      responseAnalysis: `Die Antwortzeiten offenbaren faszinierende Persönlichkeitsunterschiede: ${data.avgResponseTimes.find((p: any) => p.avgDelay < 5)?.person || 'Jemand'} ist ein echter Schnell-Antworter und zeigt spontane, impulsive Kommunikation, während ${data.avgResponseTimes.find((p: any) => p.avgDelay > 60)?.person || 'andere'} sich Zeit zum Nachdenken nimmt - ein Zeichen für bedächtige, überlegte Persönlichkeit. Diese unterschiedlichen Reaktionsmuster prägen die Gesprächsdynamik erheblich und zeigen, wer eher emotional-spontan reagiert versus wer analytisch-durchdacht antwortet.`,
-      languageAnalysis: `Jeder Teilnehmer hat seinen einzigartigen sprachlichen Fingerabdruck entwickelt. Die Wortwahl verrät viel über Bildungsniveau, Interessen und Persönlichkeit. Während manche Teilnehmer einen reichen, expressiven Wortschatz nutzen, bleiben andere bei einfacher, direkter Sprache. Das häufigste Wort "${data.topWords[0]?.[0] || 'und'}" und die Sprachmuster zeigen, ob jemand eher emotional-expressiv oder sachlich-nüchtern kommuniziert. Diese linguistischen Unterschiede spiegeln tieferliegende Persönlichkeitsmerkmale wider.`,
-      emojiAnalysis: `Die Emoji-Nutzung ist wie ein Persönlichkeitstest: "${data.topEmojis[0]?.[0] || '😂'}" wurde ${data.topEmojis[0]?.[1] || 0} Mal verwendet und zeigt die emotionale Grundstimmung. Manche Teilnehmer sind wahre Emoji-Enthusiasten und nutzen sie zur emotionalen Verstärkung, während andere sparsamer mit digitalen Emotionen umgehen. Diese Unterschiede in der emotionalen Expression verraten viel über Offenheit, Expressivität und den Umgang mit Gefühlen in der digitalen Kommunikation.`,
-      timeAnalysis: `Die Aktivitätszeiten verraten interessante Lebensgewohnheiten: Peak um ${data.peakHour?.[0] || '20'}:00 Uhr zeigt gemeinsame Rhythmen, aber individuelle Muster unterscheiden sich deutlich. Frühe Schreiber sind oft strukturiert und diszipliniert, Nachteulen eher kreativ und spontan. Der aktivste Monat ${data.peakMonth?.[0] || 'unbekannt'} könnte gemeinsame Ereignisse oder persönliche Lebensumstände widerspiegeln. Diese zeitlichen Präferenzen geben Einblicke in Lebensstil und Persönlichkeitstypen.`,
-      dynamicsAnalysis: `Die Gruppendynamik zeigt klare Rollenverteilungen: ${topParticipant[0]} als natürlicher Anführer dominiert nicht nur durch Quantität, sondern prägt auch den Gesprächsfluss. Andere Teilnehmer haben komplementäre Rollen entwickelt - als Unterstützer, kritische Stimmen oder stille Beobachter. Diese organisch gewachsenen Rollen spiegeln reale Persönlichkeitstypen wider: Extravertierte übernehmen die Führung, Introvertierte beobachten und reagieren bedacht. Die Balance zwischen verschiedenen Kommunikationstypen macht die Gruppendynamik funktional.`,
-      mediaAnalysis: `Das Medienverhalten mit ${data.totalMedia} geteilten Dateien offenbart unterschiedliche Kommunikationspräferenzen. ${data.mediaStats.images} Bilder, ${data.mediaStats.audio} Audionachrichten und ${data.mediaStats.videos} Videos zeigen, wer visuell kommuniziert versus wer bei Text bleibt. Manche nutzen Medien zur emotionalen Verstärkung, andere bleiben bei sachlicher Textkommunikation. Diese Präferenzen verraten Persönlichkeitsmerkmale wie Kreativität, Expressivität und technische Affinität.`,
-      redFlags: data.totalMessages < 10 ? ['Sehr wenige Nachrichten - möglicherweise eingeschränkte Kommunikation oder oberflächliche Beziehung'] : [],
+      activityAnalysis: `${topParticipant[0]} dominiert diese Unterhaltung mit ${topPercentage}% aller Nachrichten und zeigt eine sehr aktive Kommunikationshaltung. Im Vergleich zu den anderen ${data.participants - 1} Teilnehmern ist dies ein klares Zeichen für eine dominante Persönlichkeit in der digitalen Kommunikation. Die Nachrichtenverteilung zeigt deutlich unterschiedliche Kommunikationstypen: während ${topParticipant[0]} den Chat regelrecht anführt, nehmen andere eine zurückhaltendere, beobachtende Rolle ein. Diese Hierarchie spiegelt oft reale Persönlichkeitsunterschiede wider und zeigt interessante Dynamiken zwischen den Gesprächspartnern auf.`,
+      responseAnalysis: `Die Antwortzeiten offenbaren faszinierende Persönlichkeitsunterschiede: ${data.avgResponseTimes.find((p: any) => p.avgDelay < 5)?.person || 'Jemand'} ist ein echter Schnell-Antworter und zeigt spontane, impulsive Kommunikation, während ${data.avgResponseTimes.find((p: any) => p.avgDelay > 60)?.person || 'andere'} sich Zeit zum Nachdenken nimmt - ein Zeichen für bedächtige, überlegte Persönlichkeit. Diese unterschiedlichen Reaktionsmuster prägen die Gesprächsdynamik erheblich und zeigen, wer eher emotional-spontan reagiert versus wer analytisch-durchdacht antwortet. Solche Unterschiede können sowohl bereichernd als auch herausfordernd für die Gruppendynamik sein.`,
+      languageAnalysis: `Jeder Teilnehmer hat seinen einzigartigen sprachlichen Fingerabdruck entwickelt. Die Wortwahl verrät viel über Bildungsniveau, Interessen und Persönlichkeit - während manche Teilnehmer einen reichen, expressiven Wortschatz nutzen, bleiben andere bei einfacher, direkter Sprache. Das häufigste Wort "${data.topWords[0]?.[0] || 'und'}" und die Sprachmuster zeigen, ob jemand eher emotional-expressiv oder sachlich-nüchtern kommuniziert. Diese linguistischen Unterschiede spiegeln tieferliegende Persönlichkeitsmerkmale wider und machen jede Person in ihrer individuellen Art erkennbar.`,
+      emojiAnalysis: `Die Emoji-Nutzung ist wie ein Persönlichkeitstest: "${data.topEmojis[0]?.[0] || '😂'}" wurde ${data.topEmojis[0]?.[1] || 0} Mal verwendet und zeigt die emotionale Grundstimmung der Gruppe. Manche Teilnehmer sind wahre Emoji-Enthusiasten und nutzen sie zur emotionalen Verstärkung ihrer Nachrichten, während andere sparsamer mit digitalen Emotionen umgehen und eher auf Worte setzen. Diese Unterschiede in der emotionalen Expression verraten viel über Offenheit, Expressivität und den individuellen Umgang mit Gefühlen in der digitalen Kommunikation.`,
+      timeAnalysis: `Die Aktivitätszeiten verraten interessante Lebensgewohnheiten und Persönlichkeitstypen: Der Peak um ${data.peakHour?.[0] || '20'}:00 Uhr zeigt gemeinsame Rhythmen, aber individuelle Muster unterscheiden sich deutlich. Frühe Schreiber sind oft strukturiert und diszipliniert, Nachteulen eher kreativ und spontan in ihrer Kommunikation. Der aktivste Monat ${data.peakMonth?.[0] || 'unbekannt'} könnte gemeinsame Ereignisse oder persönliche Lebensumstände widerspiegeln. Diese zeitlichen Präferenzen geben tiefe Einblicke in Lebensstil und unterschiedliche Persönlichkeitstypen der Teilnehmer.`,
+      dynamicsAnalysis: `Die Gruppendynamik zeigt klare Rollenverteilungen und Persönlichkeitstypen: ${topParticipant[0]} als natürlicher Anführer dominiert nicht nur durch Quantität, sondern prägt auch aktiv den Gesprächsfluss und die Themenrichtung. Andere Teilnehmer haben komplementäre Rollen entwickelt - als Unterstützer, kritische Stimmen oder stille Beobachter. Diese organisch gewachsenen Rollen spiegeln reale Persönlichkeitstypen wider: Extravertierte übernehmen die Führung, Introvertierte beobachten und reagieren bedacht. Die Balance zwischen verschiedenen Kommunikationstypen macht die Gruppendynamik interessant und funktional.`,
+      mediaAnalysis: `Das Medienverhalten mit ${data.totalMedia} geteilten Dateien offenbart unterschiedliche Kommunikationspräferenzen und Persönlichkeitsmerkmale. Mit ${data.mediaStats.images} Bildern, ${data.mediaStats.audio} Audionachrichten und ${data.mediaStats.videos} Videos zeigt sich, wer visuell und multimedial kommuniziert versus wer bei reiner Textkommunikation bleibt. Manche nutzen Medien zur emotionalen Verstärkung und lebendigen Darstellung, andere bleiben bei sachlicher, präziser Textkommunikation. Diese unterschiedlichen Präferenzen verraten wichtige Persönlichkeitsmerkmale wie Kreativität, Expressivität und technische Affinität der einzelnen Teilnehmer.`,
+      redFlags: data.totalMessages < 10 ? ['Sehr wenige Nachrichten - möglicherweise eingeschränkte Kommunikation oder oberflächliche Beziehung zwischen den Teilnehmern'] : [],
       standoutMoments: [
         `${topParticipant[0]} zeigt mit ${topPercentage}% Nachrichtenanteil eine stark dominante Kommunikationspersönlichkeit`,
         `Deutliche Persönlichkeitsunterschiede in Antwortzeiten: Spontane vs. bedächtige Kommunikationstypen`,
         `Emoji-Nutzung spiegelt emotionale Offenheit und Expressivität der verschiedenen Persönlichkeiten wider`,
-        `Zeitliche Aktivitätsmuster um ${data.peakHour?.[0] || '20'}:00 Uhr zeigen gemeinsame Gewohnheiten bei individuellen Unterschieden`
+        `Zeitliche Aktivitätsmuster um ${data.peakHour?.[0] || '20'}:00 Uhr zeigen gemeinsame Gewohnheiten bei individuellen Unterschieden`,
+        `Mediennutzung mit ${data.totalMedia} geteilten Dateien zeigt unterschiedliche Kommunikationsstile`
       ],
       rankings
     };
   } else {
     return {
       language: data.language,
-      activityAnalysis: `${topParticipant[0]} dominates this conversation with ${topPercentage}% of all messages, showing a highly active communication personality. Compared to the other ${data.participants - 1} participants, this clearly indicates a dominant personality in digital communication. The message distribution reveals distinctly different communication types: while ${topParticipant[0]} essentially leads the chat, others take on more reserved, observational roles. This hierarchy often reflects real personality differences between the participants.`,
-      responseAnalysis: `Response times reveal fascinating personality differences: ${data.avgResponseTimes.find((p: any) => p.avgDelay < 5)?.person || 'Someone'} is a true speed-responder showing spontaneous, impulsive communication, while ${data.avgResponseTimes.find((p: any) => p.avgDelay > 60)?.person || 'others'} take time to think - a sign of deliberate, thoughtful personality. These different reaction patterns significantly shape conversation dynamics and show who reacts emotionally-spontaneous versus who responds analytically-thoughtful.`,
-      languageAnalysis: `Each participant has developed their unique linguistic fingerprint. Word choice reveals much about education level, interests, and personality. While some participants use rich, expressive vocabulary, others stick to simple, direct language. The most frequent word "${data.topWords[0]?.[0] || 'the'}" and speech patterns show whether someone communicates more emotionally-expressive or factually-matter-of-fact. These linguistic differences reflect deeper personality traits and communication preferences.`,
-      emojiAnalysis: `Emoji usage is like a personality test: "${data.topEmojis[0]?.[0] || '😂'}" was used ${data.topEmojis[0]?.[1] || 0} times, revealing the emotional undertone. Some participants are true emoji enthusiasts using them for emotional amplification, while others are more sparing with digital emotions. These differences in emotional expression reveal much about openness, expressiveness, and handling of feelings in digital communication.`,
-      timeAnalysis: `Activity times reveal interesting lifestyle habits: Peak at ${data.peakHour?.[0] || '20'}:00 shows shared rhythms, but individual patterns differ significantly. Early writers are often structured and disciplined, night owls more creative and spontaneous. The most active month ${data.peakMonth?.[0] || 'unknown'} could reflect shared events or personal life circumstances. These temporal preferences provide insights into lifestyle and personality types.`,
-      dynamicsAnalysis: `Group dynamics show clear role distributions: ${topParticipant[0]} as natural leader dominates not just through quantity but also shapes conversation flow. Other participants have developed complementary roles - as supporters, critical voices, or silent observers. These organically grown roles reflect real personality types: extroverts take the lead, introverts observe and respond thoughtfully. The balance between different communication types makes the group dynamics functional.`,
-      mediaAnalysis: `Media behavior with ${data.totalMedia} shared files reveals different communication preferences. ${data.mediaStats.images} images, ${data.mediaStats.audio} audio messages, and ${data.mediaStats.videos} videos show who communicates visually versus who stays with text. Some use media for emotional reinforcement, others stick to factual text communication. These preferences reveal personality traits like creativity, expressiveness, and technical affinity.`,
-      redFlags: data.totalMessages < 10 ? ['Very few messages - possibly limited communication or superficial relationship'] : [],
+      activityAnalysis: `${topParticipant[0]} dominates this conversation with ${topPercentage}% of all messages, showing a highly active communication personality. Compared to the other ${data.participants - 1} participants, this clearly indicates a dominant personality in digital communication. The message distribution reveals distinctly different communication types: while ${topParticipant[0]} essentially leads the chat, others take on more reserved, observational roles. This hierarchy often reflects real personality differences between the participants and shows interesting dynamics in how different people approach group conversations.`,
+      responseAnalysis: `Response times reveal fascinating personality differences: ${data.avgResponseTimes.find((p: any) => p.avgDelay < 5)?.person || 'Someone'} is a true speed-responder showing spontaneous, impulsive communication, while ${data.avgResponseTimes.find((p: any) => p.avgDelay > 60)?.person || 'others'} take time to think - a sign of deliberate, thoughtful personality. These different reaction patterns significantly shape conversation dynamics and show who reacts emotionally-spontaneous versus who responds analytically-thoughtful. Such differences can be both enriching and challenging for group dynamics.`,
+      languageAnalysis: `Each participant has developed their unique linguistic fingerprint. Word choice reveals much about education level, interests, and personality - while some participants use rich, expressive vocabulary, others stick to simple, direct language. The most frequent word "${data.topWords[0]?.[0] || 'the'}" and speech patterns show whether someone communicates more emotionally-expressive or factually-matter-of-fact. These linguistic differences reflect deeper personality traits and communication preferences, making each person recognizable in their individual way.`,
+      emojiAnalysis: `Emoji usage is like a personality test: "${data.topEmojis[0]?.[0] || '😂'}" was used ${data.topEmojis[0]?.[1] || 0} times, revealing the emotional undertone of the group. Some participants are true emoji enthusiasts using them for emotional amplification of their messages, while others are more sparing with digital emotions and rely more on words. These differences in emotional expression reveal much about openness, expressiveness, and individual handling of feelings in digital communication.`,
+      timeAnalysis: `Activity times reveal interesting lifestyle habits and personality types: Peak at ${data.peakHour?.[0] || '20'}:00 shows shared rhythms, but individual patterns differ significantly. Early writers are often structured and disciplined, night owls more creative and spontaneous in their communication. The most active month ${data.peakMonth?.[0] || 'unknown'} could reflect shared events or personal life circumstances. These temporal preferences provide deep insights into lifestyle and different personality types of the participants.`,
+      dynamicsAnalysis: `Group dynamics show clear role distributions and personality types: ${topParticipant[0]} as natural leader dominates not just through quantity but also actively shapes conversation flow and topic direction. Other participants have developed complementary roles - as supporters, critical voices, or silent observers. These organically grown roles reflect real personality types: extroverts take the lead, introverts observe and respond thoughtfully. The balance between different communication types makes the group dynamics interesting and functional.`,
+      mediaAnalysis: `Media behavior with ${data.totalMedia} shared files reveals different communication preferences and personality traits. With ${data.mediaStats.images} images, ${data.mediaStats.audio} audio messages, and ${data.mediaStats.videos} videos, it shows who communicates visually and multimedially versus who stays with pure text communication. Some use media for emotional reinforcement and vivid presentation, others stick to factual, precise text communication. These different preferences reveal important personality traits like creativity, expressiveness, and technical affinity of individual participants.`,
+      redFlags: data.totalMessages < 10 ? ['Very few messages - possibly limited communication or superficial relationship between participants'] : [],
       standoutMoments: [
         `${topParticipant[0]} shows strongly dominant communication personality with ${topPercentage}% message share`,
         `Clear personality differences in response times: Spontaneous vs. deliberate communication types`,
         `Emoji usage reflects emotional openness and expressiveness of different personalities`,
-        `Temporal activity patterns around ${data.peakHour?.[0] || '20'}:00 show shared habits with individual differences`
+        `Temporal activity patterns around ${data.peakHour?.[0] || '20'}:00 show shared habits with individual differences`,
+        `Media usage with ${data.totalMedia} shared files shows different communication styles`
       ],
       rankings
     };
@@ -975,5 +1134,25 @@ function isStopWord(word: string): boolean {
     'mir', 'dir', 'ihm', 'ihr', 'uns', 'euch', 'ihnen', 'mich', 'dich', 'sich'
   ];
   
-  return englishStopWords.includes(word.toLowerCase()) || germanStopWords.includes(word.toLowerCase());
+  // Add Spanish, Portuguese, French, Italian, Dutch, Turkish, Polish stop words
+  const multilingualStopWords = [
+    // Spanish
+    'el', 'la', 'de', 'que', 'en', 'un', 'es', 'se', 'no', 'te', 'lo', 'le', 'da', 'su', 'por', 'son', 'con', 'para', 'al', 'del', 'los', 'las', 'una', 'uno', 'está', 'pero', 'muy', 'más', 'como', 'todo', 'bien', 'ser', 'ha', 'hacer', 'ir', 'ver', 'ya', 'me', 'si', 'cuando', 'donde',
+    // Portuguese  
+    'de', 'para', 'com', 'não', 'uma', 'por', 'dos', 'das', 'um', 'mais', 'que', 'se', 'na', 'no', 'do', 'da', 'em', 'te', 'me', 'ou', 'mas', 'como', 'muito', 'bem', 'ser', 'ter', 'fazer', 'ir', 'ver', 'já', 'quando', 'onde',
+    // French
+    'le', 'de', 'et', 'un', 'il', 'être', 'et', 'en', 'avoir', 'que', 'pour', 'dans', 'ce', 'son', 'une', 'sur', 'avec', 'ne', 'se', 'pas', 'tout', 'plus', 'par', 'grand', 'ça', 'lui', 'bien', 'autre', 'comme', 'notre', 'temps', 'très', 'où', 'quand',
+    // Italian
+    'il', 'di', 'che', 'non', 'un', 'la', 'per', 'in', 'una', 'le', 'da', 'con', 'del', 'su', 'al', 'alla', 'nel', 'nella', 'più', 'come', 'ma', 'anche', 'sono', 'stato', 'fare', 'ho', 'ha', 'essere', 'questo', 'quello', 'tutto', 'molto', 'dove', 'quando',
+    // Dutch
+    'de', 'het', 'en', 'van', 'dat', 'een', 'is', 'te', 'voor', 'op', 'met', 'hij', 'als', 'zijn', 'ze', 'bij', 'of', 'had', 'er', 'maar', 'om', 'hem', 'dan', 'zou', 'of', 'wat', 'mijn', 'men', 'dit', 'zo', 'door', 'over', 'zij', 'nu', 'al',
+    // Turkish
+    'bir', 've', 'bu', 'da', 'o', 'için', 'ile', 'de', 'var', 'mi', 'ne', 'ki', 'ya', 'gibi', 've', 'çok', 'daha', 'ben', 'sen', 'biz', 'siz', 'onlar', 'şu', 'kadar', 'nasıl', 'neden', 'nerede', 'ne', 'zaman',
+    // Polish
+    'i', 'w', 'na', 'z', 'do', 'o', 'że', 'nie', 'się', 'to', 'a', 'od', 'za', 'po', 'dla', 'przez', 'co', 'jak', 'czy', 'już', 'tylko', 'też', 'ale', 'ma', 'jego', 'jej', 'ich', 'przy', 'być', 'mieć', 'gdzie', 'kiedy', 'dlaczego'
+  ];
+  
+  return englishStopWords.includes(word.toLowerCase()) || 
+         germanStopWords.includes(word.toLowerCase()) ||
+         multilingualStopWords.includes(word.toLowerCase());
 }

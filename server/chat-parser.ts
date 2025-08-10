@@ -105,10 +105,11 @@ export async function parseWhatsAppChat(chatText: string, userLanguage?: string)
     /^(\d{1,2}\/\d{1,2}\/\d{2,4})\s+at\s+(\d{1,2}:\d{2}(?::\d{2})?)\s*-\s*([^:]+?):\s*(.+)$/
   ];
   
-  // Comprehensive multilingual media detection patterns
+  // Comprehensive multilingual media detection patterns - EXPANDED
   const mediaPatterns = {
     // English patterns
     '<media omitted>': 'other',
+    'media omitted': 'other',
     'image omitted': 'images',
     'video omitted': 'videos',
     'audio omitted': 'audio',
@@ -122,6 +123,18 @@ export async function parseWhatsAppChat(chatText: string, userLanguage?: string)
     'attachment omitted': 'other',
     'file omitted': 'documents',
     'picture omitted': 'images',
+    'voice note omitted': 'audio',
+    'audio message omitted': 'audio',
+    'video message omitted': 'videos',
+    'message omitted': 'other',
+    'live location omitted': 'locations',
+    'business card omitted': 'contacts',
+    'vcard omitted': 'contacts',
+    'pdf omitted': 'documents',
+    'doc omitted': 'documents',
+    'recording omitted': 'audio',
+    'camera omitted': 'images',
+    'gallery omitted': 'images',
     
     // German patterns
     'bild weggelassen': 'images',
@@ -138,10 +151,21 @@ export async function parseWhatsAppChat(chatText: string, userLanguage?: string)
     'anhang weggelassen': 'other',
     'medien weggelassen': 'other',
     'datei weggelassen': 'documents',
+    'nachricht weggelassen': 'other',
+    'aufnahme weggelassen': 'audio',
+    'audioaufnahme weggelassen': 'audio',
+    'visitenkarte weggelassen': 'contacts',
+    'livestandort weggelassen': 'locations',
+    'kamera weggelassen': 'images',
+    'galerie weggelassen': 'images',
+    'videobotschaft weggelassen': 'videos',
+    'audiobotschaft weggelassen': 'audio',
     
     // Spanish patterns
     'archivo multimedia omitido': 'other',
+    'multimedia omitido': 'other',
     'foto omitida': 'images',
+    'imagen omitida': 'images',
     'video omitido': 'videos',
     'audio omitido': 'audio',
     'documento omitido': 'documents',
@@ -150,88 +174,226 @@ export async function parseWhatsAppChat(chatText: string, userLanguage?: string)
     'ubicación omitida': 'locations',
     'contacto omitido': 'contacts',
     'mensaje de voz omitido': 'audio',
-    'imagen omitida': 'images',
+    'nota de voz omitida': 'audio',
     'archivo omitido': 'documents',
+    'adjunto omitido': 'other',
+    'mensaje omitido': 'other',
+    'ubicación en tiempo real omitida': 'locations',
+    'tarjeta de visita omitida': 'contacts',
+    'grabación omitida': 'audio',
+    'cámara omitida': 'images',
+    'galería omitida': 'images',
     
     // Portuguese patterns
     'mídia omitida': 'other',
     'foto omitida': 'images',
+    'imagem omitida': 'images',
     'vídeo omitido': 'videos',
     'áudio omitido': 'audio',
     'documento omitido': 'documents',
     'figurinha omitida': 'stickers',
+    'adesivo omitido': 'stickers',
     'gif omitido': 'gifs',
     'localização omitida': 'locations',
     'contato omitido': 'contacts',
     'mensagem de voz omitida': 'audio',
-    'imagem omitida': 'images',
+    'nota de voz omitida': 'audio',
+    'arquivo omitido': 'documents',
+    'anexo omitido': 'other',
+    'mensagem omitida': 'other',
+    'localização ao vivo omitida': 'locations',
+    'cartão de visita omitido': 'contacts',
+    'gravação omitida': 'audio',
+    'câmera omitida': 'images',
+    'galeria omitida': 'images',
     
     // French patterns
     'média omis': 'other',
     'média omise': 'other',
+    'multimédia omis': 'other',
     'photo omise': 'images',
+    'image omise': 'images',
     'vidéo omise': 'videos',
     'audio omis': 'audio',
+    'son omis': 'audio',
     'document omis': 'documents',
     'autocollant omis': 'stickers',
     'gif omis': 'gifs',
     'position omise': 'locations',
+    'localisation omise': 'locations',
     'contact omis': 'contacts',
     'message vocal omis': 'audio',
-    'image omise': 'images',
+    'note vocale omise': 'audio',
+    'fichier omis': 'documents',
+    'pièce jointe omise': 'other',
+    'message omis': 'other',
+    'position en temps réel omise': 'locations',
+    'carte de visite omise': 'contacts',
+    'enregistrement omis': 'audio',
+    'caméra omise': 'images',
+    'galerie omise': 'images',
     
     // Italian patterns
     'media omessi': 'other',
+    'multimedia omessi': 'other',
     'foto omessa': 'images',
+    'immagine omessa': 'images',
     'video omesso': 'videos',
     'audio omesso': 'audio',
+    'suono omesso': 'audio',
     'documento omesso': 'documents',
     'sticker omesso': 'stickers',
+    'adesivo omesso': 'stickers',
     'gif omessa': 'gifs',
     'posizione omessa': 'locations',
+    'localizzazione omessa': 'locations',
     'contatto omesso': 'contacts',
     'messaggio vocale omesso': 'audio',
-    'immagine omessa': 'images',
+    'nota vocale omessa': 'audio',
+    'file omesso': 'documents',
+    'allegato omesso': 'other',
+    'messaggio omesso': 'other',
+    'posizione in tempo reale omessa': 'locations',
+    'biglietto da visita omesso': 'contacts',
+    'registrazione omessa': 'audio',
+    'fotocamera omessa': 'images',
+    'galleria omessa': 'images',
     
     // Dutch patterns
     'media weggelaten': 'other',
+    'multimedia weggelaten': 'other',
     'foto weggelaten': 'images',
+    'afbeelding weggelaten': 'images',
     'video weggelaten': 'videos',
     'audio weggelaten': 'audio',
+    'geluid weggelaten': 'audio',
     'document weggelaten': 'documents',
     'sticker weggelaten': 'stickers',
     'gif weggelaten': 'gifs',
     'locatie weggelaten': 'locations',
     'contact weggelaten': 'contacts',
     'spraakbericht weggelaten': 'audio',
-    'afbeelding weggelaten': 'images',
+    'spraaknotitie weggelaten': 'audio',
+    'bestand weggelaten': 'documents',
+    'bijlage weggelaten': 'other',
+    'bericht weggelaten': 'other',
+    'live locatie weggelaten': 'locations',
+    'visitekaartje weggelaten': 'contacts',
+    'opname weggelaten': 'audio',
+    'camera weggelaten': 'images',
+    'galerij weggelaten': 'images',
     
     // Turkish patterns
     'medya atlandı': 'other',
     'medya çıkarıldı': 'other',
+    'multimedya atlandı': 'other',
     'fotoğraf atlandı': 'images',
+    'resim atlandı': 'images',
     'video atlandı': 'videos',
     'ses atlandı': 'audio',
+    'audio atlandı': 'audio',
     'belge atlandı': 'documents',
+    'dosya atlandı': 'documents',
     'çıkartma atlandı': 'stickers',
+    'sticker atlandı': 'stickers',
     'gif atlandı': 'gifs',
     'konum atlandı': 'locations',
+    'lokasyon atlandı': 'locations',
     'kişi atlandı': 'contacts',
+    'rehber atlandı': 'contacts',
     'sesli mesaj atlandı': 'audio',
-    'resim atlandı': 'images',
+    'ses kaydı atlandı': 'audio',
+    'ek atlandı': 'other',
+    'mesaj atlandı': 'other',
+    'canlı konum atlandı': 'locations',
+    'kartvizit atlandı': 'contacts',
+    'kayıt atlandı': 'audio',
+    'kamera atlandı': 'images',
+    'galeri atlandı': 'images',
     
     // Polish patterns
     'multimedia pominięte': 'other',
+    'media pominięte': 'other',
     'zdjęcie pominięte': 'images',
+    'obraz pominięty': 'images',
     'wideo pominięte': 'videos',
     'audio pominięte': 'audio',
+    'dźwięk pominięty': 'audio',
     'dokument pominięty': 'documents',
+    'plik pominięty': 'documents',
     'naklejka pominięta': 'stickers',
     'gif pominięty': 'gifs',
     'lokalizacja pominięta': 'locations',
+    'lokacja pominięta': 'locations',
     'kontakt pominięty': 'contacts',
     'wiadomość głosowa pominięta': 'audio',
-    'obraz pominięty': 'images'
+    'nagranie głosowe pominięte': 'audio',
+    'załącznik pominięty': 'other',
+    'wiadomość pominięta': 'other',
+    'lokalizacja na żywo pominięta': 'locations',
+    'wizytówka pominięta': 'contacts',
+    'nagranie pominięte': 'audio',
+    'aparat pominięty': 'images',
+    'galeria pominięta': 'images',
+    
+    // Russian patterns
+    'медиа пропущено': 'other',
+    'мультимедиа пропущено': 'other',
+    'фото пропущено': 'images',
+    'изображение пропущено': 'images',
+    'видео пропущено': 'videos',
+    'аудио пропущено': 'audio',
+    'звук пропущен': 'audio',
+    'документ пропущен': 'documents',
+    'файл пропущен': 'documents',
+    'стикер пропущен': 'stickers',
+    'наклейка пропущена': 'stickers',
+    'gif пропущен': 'gifs',
+    'местоположение пропущено': 'locations',
+    'геолокация пропущена': 'locations',
+    'контакт пропущен': 'contacts',
+    'голосовое сообщение пропущено': 'audio',
+    'голосовая запись пропущена': 'audio',
+    'вложение пропущено': 'other',
+    'сообщение пропущено': 'other',
+    'местоположение онлайн пропущено': 'locations',
+    'визитная карточка пропущена': 'contacts',
+    'запись пропущена': 'audio',
+    'камера пропущена': 'images',
+    'галерея пропущена': 'images',
+    
+    // Arabic patterns (Latin script)
+    'wasait mutaharrik': 'other',
+    'sura mutaharrik': 'images',
+    'fideo mutaharrik': 'videos',
+    'sawt mutaharrik': 'audio',
+    'watheeqa mutaharrik': 'documents',
+    'malaswiq mutaharrik': 'stickers',
+    'mawqi mutaharrik': 'locations',
+    'ittisaal mutaharrik': 'contacts',
+    'risalat sawtiya mutaharrik': 'audio',
+    
+    // Chinese patterns (Latin script)
+    'meiti yilou': 'other',
+    'tupian yilou': 'images',
+    'shipin yilou': 'videos',
+    'yinpin yilou': 'audio',
+    'wenjian yilou': 'documents',
+    'biaoqing yilou': 'stickers',
+    'weizhi yilou': 'locations',
+    'lianxiren yilou': 'contacts',
+    'yuyinxiaoxi yilou': 'audio',
+    
+    // Japanese patterns (Latin script)
+    'media sakujo': 'other',
+    'gazou sakujo': 'images',
+    'douga sakujo': 'videos',
+    'onsei sakujo': 'audio',
+    'fairu sakujo': 'documents',
+    'sutikaa sakujo': 'stickers',
+    'ichi joho sakujo': 'locations',
+    'renrakusaki sakujo': 'contacts',
+    'onsei messeeji sakujo': 'audio'
   };
 
   // Enhanced system message detection patterns (multilingual)
@@ -335,10 +497,7 @@ export async function parseWhatsAppChat(chatText: string, userLanguage?: string)
     /ha cambiato la foto del gruppo/i,
     /ora sei amministratore/i,
     /invito al gruppo/i,
-    /backup completato/i,
-    
-    // Exact media placeholder patterns
-    new RegExp(`^(${Object.keys(mediaPatterns).join('|').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})$`, 'i')
+    /backup completato/i
   ];
   
   let parsedLines = 0;
@@ -383,16 +542,32 @@ export async function parseWhatsAppChat(chatText: string, userLanguage?: string)
           const timestamp = parseDateTime(date, time, ampm);
           
           if (timestamp && !isNaN(timestamp.getTime()) && sender && content) {
-            const trimmedContent = content.trim().toLowerCase();
+            const trimmedContent = content.trim();
+            const normalizedContent = trimmedContent.toLowerCase()
+              .replace(/[<>]/g, '') // Remove angle brackets
+              .replace(/[\[\]]/g, '') // Remove square brackets
+              .replace(/[""'']/g, '"') // Normalize quotes
+              .replace(/\s+/g, ' ') // Normalize whitespace
+              .trim();
             
             // Check if this is a media placeholder message first
             let isMediaMessage = false;
             for (const [pattern, mediaType] of Object.entries(mediaPatterns)) {
-              if (trimmedContent === pattern.toLowerCase()) {
+              const normalizedPattern = pattern.toLowerCase()
+                .replace(/[<>]/g, '')
+                .replace(/[\[\]]/g, '')
+                .replace(/[""'']/g, '"')
+                .replace(/\s+/g, ' ')
+                .trim();
+              
+              if (normalizedContent === normalizedPattern || 
+                  normalizedContent.includes(normalizedPattern) ||
+                  trimmedContent.toLowerCase() === pattern.toLowerCase()) {
                 mediaStats[mediaType as keyof MediaStats]++;
                 mediaMessagesFiltered++;
                 isMediaMessage = true;
                 matchFound = true;
+                console.log(`Detected media message: "${trimmedContent}" -> ${mediaType}`);
                 break;
               }
             }
@@ -437,8 +612,36 @@ export async function parseWhatsAppChat(chatText: string, userLanguage?: string)
     
     // If no pattern matched and we have a current message, treat as continuation
     if (!matchFound && currentMessage && line.length > 0) {
-      // This might be a continuation of the previous message
-      currentMessage.content += ' ' + line;
+      // Check if this continuation line is also a media placeholder
+      const normalizedLine = line.toLowerCase()
+        .replace(/[<>]/g, '')
+        .replace(/[\[\]]/g, '')
+        .replace(/[""'']/g, '"')
+        .replace(/\s+/g, ' ')
+        .trim();
+      
+      let isMediaContinuation = false;
+      for (const [pattern, mediaType] of Object.entries(mediaPatterns)) {
+        const normalizedPattern = pattern.toLowerCase()
+          .replace(/[<>]/g, '')
+          .replace(/[\[\]]/g, '')
+          .replace(/[""'']/g, '"')
+          .replace(/\s+/g, ' ')
+          .trim();
+        
+        if (normalizedLine === normalizedPattern || normalizedLine.includes(normalizedPattern)) {
+          mediaStats[mediaType as keyof MediaStats]++;
+          mediaMessagesFiltered++;
+          isMediaContinuation = true;
+          console.log(`Detected media continuation: "${line}" -> ${mediaType}`);
+          break;
+        }
+      }
+      
+      if (!isMediaContinuation) {
+        // This is a regular continuation of the previous message
+        currentMessage.content += ' ' + line;
+      }
     }
     
     // Log first few non-matching lines for debugging
@@ -469,6 +672,30 @@ export async function parseWhatsAppChat(chatText: string, userLanguage?: string)
     // Additional cleanup for very short messages (likely system notifications)
     if (message.content.length < 2) return false;
     
+    // Double-check for media placeholders that might have slipped through
+    const normalizedContent = message.content.toLowerCase()
+      .replace(/[<>]/g, '')
+      .replace(/[\[\]]/g, '')
+      .replace(/[""'']/g, '"')
+      .replace(/\s+/g, ' ')
+      .trim();
+    
+    for (const [pattern, mediaType] of Object.entries(mediaPatterns)) {
+      const normalizedPattern = pattern.toLowerCase()
+        .replace(/[<>]/g, '')
+        .replace(/[\[\]]/g, '')
+        .replace(/[""'']/g, '"')
+        .replace(/\s+/g, ' ')
+        .trim();
+      
+      if (normalizedContent === normalizedPattern || normalizedContent.includes(normalizedPattern)) {
+        // This is a media message that slipped through, exclude it
+        mediaStats[mediaType as keyof MediaStats]++;
+        console.log(`Late detection of media message: "${message.content}" -> ${mediaType}`);
+        return false;
+      }
+    }
+    
     // Check for near-duplicates (same sender, similar timestamp, same content)
     const isDuplicate = array.slice(0, index).some(prevMessage => 
       prevMessage.sender === message.sender &&
@@ -479,7 +706,7 @@ export async function parseWhatsAppChat(chatText: string, userLanguage?: string)
     return !isDuplicate;
   });
   
-  console.log(`After final cleaning: ${cleanMessages.length} valid messages (removed ${messages.length - cleanMessages.length} duplicates/short messages)`);
+  console.log(`After final cleaning: ${cleanMessages.length} valid messages (removed ${messages.length - cleanMessages.length} duplicates/short messages/media)`);
   
   // Analyze the clean messages
   const participants = [...new Set(cleanMessages.map(m => m.sender))];
@@ -544,6 +771,7 @@ export async function parseWhatsAppChat(chatText: string, userLanguage?: string)
   console.log('- Total messages per person:', messagesByPerson);
   console.log('- Total unique emojis:', Object.keys(emojiStats).length);
   console.log('- Total unique words:', Object.keys(wordStats).length);
+  console.log('- Final media stats:', mediaStats);
   
   // Generate insights with enhanced AI analysis, using user's preferred language
   const insights = await generateAdvancedInsights(
@@ -695,7 +923,8 @@ export async function mergeChatAnalyses(analyses: ChatStats[], userLanguage?: st
   console.log('Merge complete:', {
     totalMessages: merged.totalMessages,
     participants: merged.participants.length,
-    fileCount: analyses.length
+    fileCount: analyses.length,
+    mediaStats: merged.mediaStats
   });
   
   return merged;
@@ -1019,7 +1248,7 @@ function generateBasicAnalysis(data: any, isGerman: boolean): any {
         `Deutliche Persönlichkeitsunterschiede in Antwortzeiten: Spontane vs. bedächtige Kommunikationstypen`,
         `Emoji-Nutzung spiegelt emotionale Offenheit und Expressivität der verschiedenen Persönlichkeiten wider`,
         `Zeitliche Aktivitätsmuster um ${data.peakHour?.[0] || '20'}:00 Uhr zeigen gemeinsame Gewohnheiten bei individuellen Unterschieden`,
-        `Mediennutzung mit ${data.totalMedia} geteilten Dateien zeigt unterschiedliche Kommunikationsstile`
+        `Mediennutzung mit ${data.totalMedia} geteilten Dateien zeigt unterschiedliche Kommunikationsstile und Persönlichkeitsmerkmale`
       ],
       rankings
     };
@@ -1039,7 +1268,7 @@ function generateBasicAnalysis(data: any, isGerman: boolean): any {
         `Clear personality differences in response times: Spontaneous vs. thoughtful communication types`,
         `Emoji usage reflects emotional openness and expressiveness of different personalities`,
         `Temporal activity patterns around ${data.peakHour?.[0] || '20'}:00 show shared habits with individual differences`,
-        `Media usage with ${data.totalMedia} shared files shows different communication styles`
+        `Media usage with ${data.totalMedia} shared files shows different communication styles and personality traits`
       ],
       rankings
     };

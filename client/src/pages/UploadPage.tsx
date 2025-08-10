@@ -11,7 +11,7 @@ import { LanguageToggle } from '@/components/LanguageToggle';
 
 export function UploadPage() {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [files, setFiles] = React.useState<FileList | null>(null);
   const [isUploading, setIsUploading] = React.useState(false);
   const [uploadProgress, setUploadProgress] = React.useState(0);
@@ -85,6 +85,9 @@ export function UploadPage() {
       Array.from(files).forEach(file => {
         formData.append('chatFiles', file);
       });
+      
+      // Add user's language preference to the request
+      formData.append('language', language);
 
       const response = await fetch('/api/upload-chat', {
         method: 'POST',

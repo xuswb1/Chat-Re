@@ -60,9 +60,10 @@ const openai = process.env.OPENAI_API_KEY ? new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
 }) : null;
 
-export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
+export async function parseWhatsAppChat(chatText: string, userLanguage?: string): Promise<ChatStats> {
   console.log('Starting WhatsApp chat parsing...');
   console.log('Input text length:', chatText.length);
+  console.log('User preferred language:', userLanguage || 'auto-detect');
   
   const lines = chatText.split('\n').filter(line => line.trim().length > 0);
   console.log('Total non-empty lines to process:', lines.length);
@@ -544,7 +545,7 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
   console.log('- Total unique emojis:', Object.keys(emojiStats).length);
   console.log('- Total unique words:', Object.keys(wordStats).length);
   
-  // Generate insights with enhanced AI analysis
+  // Generate insights with enhanced AI analysis, using user's preferred language
   const insights = await generateAdvancedInsights(
     cleanMessages, 
     messagesByPerson, 
@@ -554,7 +555,8 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
     hourlyActivity, 
     monthlyActivity, 
     participants,
-    mediaStats
+    mediaStats,
+    userLanguage
   );
   
   return {
@@ -573,8 +575,9 @@ export async function parseWhatsAppChat(chatText: string): Promise<ChatStats> {
   };
 }
 
-export async function mergeChatAnalyses(analyses: ChatStats[]): Promise<ChatStats> {
+export async function mergeChatAnalyses(analyses: ChatStats[], userLanguage?: string): Promise<ChatStats> {
   console.log(`Merging ${analyses.length} chat analyses`);
+  console.log('User preferred language for merged analysis:', userLanguage || 'auto-detect');
   
   const merged: ChatStats = {
     totalMessages: 0,
@@ -672,7 +675,7 @@ export async function mergeChatAnalyses(analyses: ChatStats[]): Promise<ChatStat
     });
   }
   
-  // Generate merged insights
+  // Generate merged insights with user's preferred language
   merged.insights = await generateAdvancedInsights(
     [], // We don't have combined messages, so pass empty array
     merged.messagesByPerson, 
@@ -682,7 +685,8 @@ export async function mergeChatAnalyses(analyses: ChatStats[]): Promise<ChatStat
     merged.timeStats.hourlyActivity,
     merged.timeStats.monthlyActivity,
     merged.participants,
-    merged.mediaStats
+    merged.mediaStats,
+    userLanguage
   );
   
   // Add multi-file specific analysis
@@ -747,16 +751,17 @@ async function generateAdvancedInsights(
   hourlyActivity: Record<string, number>,
   monthlyActivity: Record<string, number>,
   participants: string[],
-  mediaStats: MediaStats
+  mediaStats: MediaStats,
+  userLanguage?: string
 ) {
   const roles: Record<string, string> = {};
   const dynamics: string[] = [];
   
-  // Language detection
-  const language = messages.length > 0 ? detectLanguage(messages) : 'English';
+  // Use user's preferred language instead of auto-detecting
+  const language = userLanguage === 'de' ? 'German' : 'English';
   const isGerman = language === 'German';
   
-  console.log(`Detected language: ${language}`);
+  console.log(`Using user's preferred language for analysis: ${language} (userLanguage: ${userLanguage})`);
   
   // Sort participants by message count
   const totalMessages = Object.values(messagesByPerson).reduce((sum, count) => sum + count, 0);
@@ -1022,16 +1027,16 @@ function generateBasicAnalysis(data: any, isGerman: boolean): any {
     return {
       language: data.language,
       activityAnalysis: `${topParticipant[0]} dominates this conversation with ${topPercentage}% of all messages, showing a highly active communication personality. Compared to the other ${data.participants - 1} participants, this clearly indicates a dominant personality in digital communication. The message distribution reveals distinctly different communication types: while ${topParticipant[0]} essentially leads the chat, others take on more reserved, observational roles. This hierarchy often reflects real personality differences between the participants and shows interesting dynamics in how different people approach group conversations.`,
-      responseAnalysis: `Response times reveal fascinating personality differences: ${data.avgResponseTimes.find((p: any) => p.avgDelay < 5)?.person || 'Someone'} is a true speed-responder showing spontaneous, impulsive communication, while ${data.avgResponseTimes.find((p: any) => p.avgDelay > 60)?.person || 'others'} take time to think - a sign of deliberate, thoughtful personality. These different reaction patterns significantly shape conversation dynamics and show who reacts emotionally-spontaneous versus who responds analytically-thoughtful. Such differences can be both enriching and challenging for group dynamics.`,
-      languageAnalysis: `Each participant has developed their unique linguistic fingerprint. Word choice reveals much about education level, interests, and personality - while some participants use rich, expressive vocabulary, others stick to simple, direct language. The most frequent word "${data.topWords[0]?.[0] || 'the'}" and speech patterns show whether someone communicates more emotionally-expressive or factually-matter-of-fact. These linguistic differences reflect deeper personality traits and communication preferences, making each person recognizable in their individual way.`,
-      emojiAnalysis: `Emoji usage is like a personality test: "${data.topEmojis[0]?.[0] || '😂'}" was used ${data.topEmojis[0]?.[1] || 0} times, revealing the emotional undertone of the group. Some participants are true emoji enthusiasts using them for emotional amplification of their messages, while others are more sparing with digital emotions and rely more on words. These differences in emotional expression reveal much about openness, expressiveness, and individual handling of feelings in digital communication.`,
-      timeAnalysis: `Activity times reveal interesting lifestyle habits and personality types: Peak at ${data.peakHour?.[0] || '20'}:00 shows shared rhythms, but individual patterns differ significantly. Early writers are often structured and disciplined, night owls more creative and spontaneous in their communication. The most active month ${data.peakMonth?.[0] || 'unknown'} could reflect shared events or personal life circumstances. These temporal preferences provide deep insights into lifestyle and different personality types of the participants.`,
-      dynamicsAnalysis: `Group dynamics show clear role distributions and personality types: ${topParticipant[0]} as natural leader dominates not just through quantity but also actively shapes conversation flow and topic direction. Other participants have developed complementary roles - as supporters, critical voices, or silent observers. These organically grown roles reflect real personality types: extroverts take the lead, introverts observe and respond thoughtfully. The balance between different communication types makes the group dynamics interesting and functional.`,
-      mediaAnalysis: `Media behavior with ${data.totalMedia} shared files reveals different communication preferences and personality traits. With ${data.mediaStats.images} images, ${data.mediaStats.audio} audio messages, and ${data.mediaStats.videos} videos, it shows who communicates visually and multimedially versus who stays with pure text communication. Some use media for emotional reinforcement and vivid presentation, others stick to factual, precise text communication. These different preferences reveal important personality traits like creativity, expressiveness, and technical affinity of individual participants.`,
+      responseAnalysis: `Response times reveal fascinating personality differences: ${data.avgResponseTimes.find((p: any) => p.avgDelay < 5)?.person || 'Someone'} is a true speed-responder showing spontaneous, impulsive communication, while ${data.avgResponseTimes.find((p: any) => p.avgDelay > 60)?.person || 'others'} take time to think - a sign of deliberate, thoughtful personality. These different reaction patterns significantly shape conversation dynamics and show who reacts emotionally-spontaneous versus who responds analytically-considered. Such differences can be both enriching and challenging for group dynamics.`,
+      languageAnalysis: `Each participant has developed their unique linguistic fingerprint. Word choice reveals much about education level, interests and personality - while some participants use a rich, expressive vocabulary, others stick to simple, direct language. The most common word "${data.topWords[0]?.[0] || 'and'}" and language patterns show whether someone communicates more emotionally-expressive or factually-neutral. These linguistic differences reflect deeper personality traits and make each person recognizable in their individual way.`,
+      emojiAnalysis: `Emoji usage is like a personality test: "${data.topEmojis[0]?.[0] || '😂'}" was used ${data.topEmojis[0]?.[1] || 0} times and shows the emotional mood of the group. Some participants are true emoji enthusiasts and use them for emotional reinforcement of their messages, while others are more sparing with digital emotions and rely more on words. These differences in emotional expression reveal much about openness, expressiveness and individual handling of feelings in digital communication.`,
+      timeAnalysis: `Activity times reveal interesting life habits and personality types: The peak around ${data.peakHour?.[0] || '20'}:00 shows shared rhythms, but individual patterns differ significantly. Early writers are often structured and disciplined, night owls more creative and spontaneous in their communication. The most active month ${data.peakMonth?.[0] || 'unknown'} could reflect shared events or personal life circumstances. These temporal preferences provide deep insights into lifestyle and different personality types of the participants.`,
+      dynamicsAnalysis: `Group dynamics show clear role distributions and personality types: ${topParticipant[0]} as natural leader dominates not only through quantity but also actively shapes conversation flow and topic direction. Other participants have developed complementary roles - as supporters, critical voices or silent observers. These organically grown roles reflect real personality types: extraverts take the lead, introverts observe and react thoughtfully. The balance between different communication types makes group dynamics interesting and functional.`,
+      mediaAnalysis: `Media behavior with ${data.totalMedia} shared files reveals different communication preferences and personality traits. With ${data.mediaStats.images} images, ${data.mediaStats.audio} voice messages and ${data.mediaStats.videos} videos, it shows who communicates visually and multimedia versus who sticks to pure text communication. Some use media for emotional reinforcement and vivid presentation, others stay with factual, precise text communication. These different preferences reveal important personality traits like creativity, expressiveness and technical affinity of individual participants.`,
       redFlags: data.totalMessages < 10 ? ['Very few messages - possibly limited communication or superficial relationship between participants'] : [],
       standoutMoments: [
         `${topParticipant[0]} shows strongly dominant communication personality with ${topPercentage}% message share`,
-        `Clear personality differences in response times: Spontaneous vs. deliberate communication types`,
+        `Clear personality differences in response times: Spontaneous vs. thoughtful communication types`,
         `Emoji usage reflects emotional openness and expressiveness of different personalities`,
         `Temporal activity patterns around ${data.peakHour?.[0] || '20'}:00 show shared habits with individual differences`,
         `Media usage with ${data.totalMedia} shared files shows different communication styles`
@@ -1041,118 +1046,73 @@ function generateBasicAnalysis(data: any, isGerman: boolean): any {
   }
 }
 
-function parseDateTime(dateStr: string, timeStr: string, ampm: string = ''): Date | null {
+function parseDateTime(dateStr: string, timeStr: string, ampmStr: string = ''): Date | null {
   try {
-    let parsedDate: Date | null = null;
-    
     // Handle different date formats
+    let day: number, month: number, year: number;
+    
     if (dateStr.includes('/')) {
-      // MM/DD/YYYY or DD/MM/YYYY format
-      const [part1, part2, part3] = dateStr.split('/');
-      const year = part3.length === 2 ? `20${part3}` : part3;
-      
-      // Determine if it's DD/MM or MM/DD based on values
-      let day, month;
-      if (parseInt(part1) > 12) {
-        // Must be DD/MM
-        day = part1;
-        month = part2;
-      } else if (parseInt(part2) > 12) {
-        // Must be MM/DD  
-        month = part1;
-        day = part2;
-      } else {
-        // Could be either, default to DD/MM (European format more common in WhatsApp)
-        day = part1;
-        month = part2;
-      }
-      
-      parsedDate = new Date(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
+      // DD/MM/YYYY format
+      const [d, m, y] = dateStr.split('/').map(Number);
+      day = d;
+      month = m - 1; // JavaScript months are 0-based
+      year = y < 100 ? 2000 + y : y;
     } else if (dateStr.includes('.')) {
       // DD.MM.YYYY format (German)
-      const [day, month, year] = dateStr.split('.');
-      const fullYear = year.length === 2 ? `20${year}` : year;
-      parsedDate = new Date(`${fullYear}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
+      const [d, m, y] = dateStr.split('.').map(Number);
+      day = d;
+      month = m - 1;
+      year = y < 100 ? 2000 + y : y;
     } else if (dateStr.includes('-')) {
-      // DD-MM-YYYY or YYYY-MM-DD format
-      const parts = dateStr.split('-');
-      if (parts[0].length === 4) {
+      // Either DD-MM-YYYY or YYYY-MM-DD
+      const parts = dateStr.split('-').map(Number);
+      if (parts[0] > 1000) {
         // YYYY-MM-DD format
-        parsedDate = new Date(dateStr);
+        [year, month, day] = parts;
+        month = month - 1;
       } else {
         // DD-MM-YYYY format
-        const [day, month, year] = parts;
-        const fullYear = year.length === 2 ? `20${year}` : year;
-        parsedDate = new Date(`${fullYear}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
+        [day, month, year] = parts;
+        month = month - 1;
+        year = year < 100 ? 2000 + year : year;
       }
-    }
-    
-    if (!parsedDate || isNaN(parsedDate.getTime())) {
+    } else {
       return null;
     }
     
-    // Parse time
-    let [hours, minutes, seconds = '0'] = timeStr.split(':');
-    let hourNum = parseInt(hours);
+    // Handle time parsing
+    const timeParts = timeStr.split(':').map(Number);
+    let hour = timeParts[0];
+    const minute = timeParts[1] || 0;
+    const second = timeParts[2] || 0;
     
     // Handle AM/PM
-    if (ampm.toLowerCase() === 'pm' && hourNum !== 12) {
-      hourNum += 12;
-    } else if (ampm.toLowerCase() === 'am' && hourNum === 12) {
-      hourNum = 0;
+    if (ampmStr) {
+      if (ampmStr.toUpperCase() === 'PM' && hour !== 12) {
+        hour += 12;
+      } else if (ampmStr.toUpperCase() === 'AM' && hour === 12) {
+        hour = 0;
+      }
     }
     
-    parsedDate.setHours(hourNum, parseInt(minutes), parseInt(seconds || '0'));
-    
-    return parsedDate;
+    return new Date(year, month, day, hour, minute, second);
   } catch (error) {
+    console.log(`Error parsing date/time: ${dateStr} ${timeStr} ${ampmStr}`, error);
     return null;
   }
 }
 
 function isStopWord(word: string): boolean {
-  const englishStopWords = [
-    'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by',
-    'this', 'that', 'these', 'those', 'is', 'are', 'was', 'were', 'be', 'been',
-    'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'should', 'could',
-    'can', 'may', 'might', 'must', 'shall', 'not', 'no', 'yes', 'all', 'any',
-    'some', 'few', 'more', 'most', 'other', 'another', 'such', 'what', 'which',
-    'who', 'when', 'where', 'why', 'how', 'get', 'got', 'see', 'saw', 'come',
-    'came', 'take', 'took', 'give', 'gave', 'make', 'made', 'know', 'knew',
-    'im', 'ill', 'dont', 'cant', 'wont', 'isnt', 'arent', 'wasnt', 'werent'
-  ];
+  const stopWords = new Set([
+    // English stop words
+    'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must', 'shall', 'can', 'this', 'that', 'these', 'those', 'i', 'you', 'he', 'she', 'it', 'we', 'they', 'me', 'him', 'her', 'us', 'them', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'mine', 'yours', 'hers', 'ours', 'theirs', 'what', 'which', 'who', 'whom', 'whose', 'where', 'when', 'why', 'how', 'all', 'any', 'both', 'each', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'not', 'only', 'own', 'same', 'so', 'than', 'too', 'very', 'just', 'now', 'here', 'there', 'then', 'once', 'also', 'again', 'still', 'get', 'got', 'go', 'went', 'gone', 'come', 'came', 'know', 'knew', 'see', 'saw', 'seen', 'say', 'said', 'tell', 'told', 'think', 'thought', 'want', 'wanted', 'like', 'liked', 'need', 'needed', 'make', 'made', 'take', 'took', 'taken', 'give', 'gave', 'given', 'find', 'found', 'work', 'worked', 'call', 'called', 'try', 'tried', 'ask', 'asked', 'feel', 'felt', 'seem', 'seemed', 'look', 'looked', 'use', 'used', 'keep', 'kept', 'let', 'left', 'put', 'set', 'run', 'ran', 'move', 'moved', 'play', 'played', 'turn', 'turned', 'start', 'started', 'show', 'showed', 'hear', 'heard', 'stop', 'stopped', 'back', 'end', 'far', 'hand', 'head', 'help', 'home', 'last', 'left', 'life', 'line', 'long', 'lot', 'man', 'men', 'new', 'old', 'part', 'place', 'right', 'small', 'time', 'way', 'well', 'woman', 'women', 'year', 'yes', 'yet',
+    
+    // German stop words
+    'der', 'die', 'und', 'in', 'den', 'von', 'zu', 'das', 'mit', 'sich', 'des', 'auf', 'für', 'ist', 'im', 'dem', 'nicht', 'ein', 'eine', 'als', 'auch', 'es', 'an', 'werden', 'aus', 'er', 'hat', 'daß', 'sie', 'nach', 'wird', 'bei', 'einer', 'um', 'am', 'sind', 'noch', 'wie', 'einem', 'über', 'einen', 'so', 'zum', 'war', 'haben', 'nur', 'oder', 'aber', 'vor', 'zur', 'bis', 'mehr', 'durch', 'man', 'sein', 'wurde', 'sei', 'in', 'einen', 'kann', 'was', 'der', 'ist', 'er', 'es', 'hat', 'auf', 'mit', 'sich', 'sie', 'das', 'für', 'von', 'dem', 'des', 'ein', 'zu', 'den', 'nicht', 'eine', 'und', 'die', 'als', 'auch', 'werden', 'an', 'nach', 'wird', 'bei', 'aus', 'einer', 'um', 'noch', 'wie', 'einem', 'über', 'einen', 'so', 'zum', 'war', 'haben', 'nur', 'oder', 'aber', 'vor', 'zur', 'bis', 'mehr', 'durch', 'man', 'sein', 'wurde', 'sei', 'einen', 'kann', 'was', 'wir', 'ich', 'du', 'ihr', 'mich', 'mir', 'dich', 'dir', 'uns', 'euch', 'ihnen', 'ihn', 'ihm', 'ihr', 'ihre', 'mein', 'meine', 'dein', 'deine', 'sein', 'seine', 'unser', 'unsere', 'euer', 'eure', 'da', 'hier', 'dort', 'wo', 'wenn', 'dann', 'weil', 'dass', 'ob', 'schon', 'immer', 'heute', 'morgen', 'gestern', 'jetzt', 'gleich', 'wieder', 'nun', 'doch', 'mal', 'eben', 'ganz', 'sehr', 'viel', 'wenig', 'alle', 'jeder', 'jeden', 'jede', 'kein', 'keine', 'nichts', 'etwas', 'alles', 'dies', 'diese', 'dieses', 'dieser', 'dem', 'einem', 'einer',
+    
+    // Common short words and fillers
+    'ok', 'okay', 'yes', 'no', 'yeah', 'yep', 'nope', 'oh', 'ah', 'eh', 'hm', 'hmm', 'um', 'uh', 'well', 'lol', 'haha', 'hehe', 'omg', 'wtf', 'tbh', 'imo', 'btw', 'fyi', 'asap', 'idk', 'imo', 'rofl', 'lmao', 'smh', 'nvm', 'thx', 'pls', 'plz', 'ur', 'u', 'r', 'b4', '2day', '4u', '2morrow', 'c', 'c u', 'ttyl', 'brb', 'g2g', 'cu', 'cya', 'ily', 'ly', 'luv', 'xoxo', 'xx', 'xxx'
+  ]);
   
-  const germanStopWords = [
-    'der', 'die', 'das', 'und', 'ich', 'ist', 'mit', 'auf', 'für', 'von', 'zu', 'im', 'am',
-    'ein', 'eine', 'einen', 'einer', 'einem', 'eines', 'aber', 'oder', 'wenn', 'dann',
-    'auch', 'nur', 'noch', 'schon', 'jetzt', 'hier', 'dort', 'war', 'sind', 'haben',
-    'hatte', 'wird', 'wurde', 'werden', 'kann', 'könnte', 'soll', 'sollte', 'muss',
-    'nicht', 'nein', 'ja', 'alle', 'alles', 'viele', 'mehr', 'wenig', 'andere',
-    'was', 'wer', 'wie', 'wo', 'wann', 'warum', 'welche', 'welcher', 'welches',
-    'bei', 'nach', 'über', 'unter', 'vor', 'hinter', 'neben', 'zwischen',
-    'bin', 'bist', 'hast', 'hat', 'habt', 'wirst', 'wird', 'werdet',
-    'mir', 'dir', 'ihm', 'ihr', 'uns', 'euch', 'ihnen', 'mich', 'dich', 'sich'
-  ];
-  
-  // Add Spanish, Portuguese, French, Italian, Dutch, Turkish, Polish stop words
-  const multilingualStopWords = [
-    // Spanish
-    'el', 'la', 'de', 'que', 'en', 'un', 'es', 'se', 'no', 'te', 'lo', 'le', 'da', 'su', 'por', 'son', 'con', 'para', 'al', 'del', 'los', 'las', 'una', 'uno', 'está', 'pero', 'muy', 'más', 'como', 'todo', 'bien', 'ser', 'ha', 'hacer', 'ir', 'ver', 'ya', 'me', 'si', 'cuando', 'donde',
-    // Portuguese  
-    'de', 'para', 'com', 'não', 'uma', 'por', 'dos', 'das', 'um', 'mais', 'que', 'se', 'na', 'no', 'do', 'da', 'em', 'te', 'me', 'ou', 'mas', 'como', 'muito', 'bem', 'ser', 'ter', 'fazer', 'ir', 'ver', 'já', 'quando', 'onde',
-    // French
-    'le', 'de', 'et', 'un', 'il', 'être', 'et', 'en', 'avoir', 'que', 'pour', 'dans', 'ce', 'son', 'une', 'sur', 'avec', 'ne', 'se', 'pas', 'tout', 'plus', 'par', 'grand', 'ça', 'lui', 'bien', 'autre', 'comme', 'notre', 'temps', 'très', 'où', 'quand',
-    // Italian
-    'il', 'di', 'che', 'non', 'un', 'la', 'per', 'in', 'una', 'le', 'da', 'con', 'del', 'su', 'al', 'alla', 'nel', 'nella', 'più', 'come', 'ma', 'anche', 'sono', 'stato', 'fare', 'ho', 'ha', 'essere', 'questo', 'quello', 'tutto', 'molto', 'dove', 'quando',
-    // Dutch
-    'de', 'het', 'en', 'van', 'dat', 'een', 'is', 'te', 'voor', 'op', 'met', 'hij', 'als', 'zijn', 'ze', 'bij', 'of', 'had', 'er', 'maar', 'om', 'hem', 'dan', 'zou', 'of', 'wat', 'mijn', 'men', 'dit', 'zo', 'door', 'over', 'zij', 'nu', 'al',
-    // Turkish
-    'bir', 've', 'bu', 'da', 'o', 'için', 'ile', 'de', 'var', 'mi', 'ne', 'ki', 'ya', 'gibi', 've', 'çok', 'daha', 'ben', 'sen', 'biz', 'siz', 'onlar', 'şu', 'kadar', 'nasıl', 'neden', 'nerede', 'ne', 'zaman',
-    // Polish
-    'i', 'w', 'na', 'z', 'do', 'o', 'że', 'nie', 'się', 'to', 'a', 'od', 'za', 'po', 'dla', 'przez', 'co', 'jak', 'czy', 'już', 'tylko', 'też', 'ale', 'ma', 'jego', 'jej', 'ich', 'przy', 'być', 'mieć', 'gdzie', 'kiedy', 'dlaczego'
-  ];
-  
-  return englishStopWords.includes(word.toLowerCase()) || 
-         germanStopWords.includes(word.toLowerCase()) ||
-         multilingualStopWords.includes(word.toLowerCase());
+  return stopWords.has(word.toLowerCase());
 }

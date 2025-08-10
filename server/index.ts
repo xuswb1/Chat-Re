@@ -38,6 +38,10 @@ app.post('/api/upload-chat', upload.array('chatFiles', 10), async (req, res) => 
       return;
     }
     
+    // Get user's language preference from request body or headers
+    const userLanguage = req.body.language || req.headers['accept-language']?.includes('de') ? 'de' : 'en';
+    console.log('User preferred language:', userLanguage);
+    
     const files = req.files as Express.Multer.File[];
     console.log(`Processing ${files.length} files`);
     
@@ -67,8 +71,8 @@ app.post('/api/upload-chat', upload.array('chatFiles', 10), async (req, res) => 
       
       const chatContent = chatEntry.getData().toString('utf8');
       
-      // Parse chat content
-      const analysis = await parseWhatsAppChat(chatContent);
+      // Parse chat content with user's language preference
+      const analysis = await parseWhatsAppChat(chatContent, userLanguage);
       chatAnalyses.push(analysis);
       fileNames.push(file.originalname);
     }
@@ -81,7 +85,7 @@ app.post('/api/upload-chat', upload.array('chatFiles', 10), async (req, res) => 
     // Merge analyses if multiple files
     const finalAnalysis = chatAnalyses.length === 1 
       ? chatAnalyses[0] 
-      : await mergeChatAnalyses(chatAnalyses);
+      : await mergeChatAnalyses(chatAnalyses, userLanguage);
     
     console.log('Chat analysis completed');
     

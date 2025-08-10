@@ -176,7 +176,7 @@ export function ResultsPage() {
               <LanguageToggle />
               <PDFExport 
                 elementId="chat-analysis-content" 
-                filename={`chat-analysis-${analysis.sessionId}`}
+                analysis={analysis}
                 isCompact={true}
               />
               <Button 
@@ -264,7 +264,7 @@ export function ResultsPage() {
             <LanguageToggle />
             <PDFExport 
               elementId="chat-analysis-content" 
-              filename={`chat-analysis-${analysis.sessionId}`}
+              analysis={analysis}
               isCompact={false}
             />
             <Button 

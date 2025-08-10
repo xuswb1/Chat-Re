@@ -9,11 +9,18 @@ export function LanguageToggle() {
     <div className="flex items-center gap-2">
       <Select value={language} onValueChange={setLanguage}>
         <SelectTrigger className="w-[80px] h-9 text-sm bg-white border-gray-200 shadow-sm">
-          <SelectValue>
-            <div className="flex items-center gap-2">
-              <span className="text-lg">{language === 'de' ? '🇩🇪' : '🇺🇸'}</span>
-              <span className="text-sm font-medium">{language.toUpperCase()}</span>
-            </div>
+          <SelectValue placeholder="EN">
+            {language === 'de' ? (
+              <div className="flex items-center gap-2">
+                <span className="text-lg">🇩🇪</span>
+                <span className="text-sm font-medium">DE</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <span className="text-lg">🇺🇸</span>
+                <span className="text-sm font-medium">EN</span>
+              </div>
+            )}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
